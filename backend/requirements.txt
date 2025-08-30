@@ -1,0 +1,8 @@
+flask
+flask-socketio
+eventlet
+sqlalchemy
+alembic
+pydantic
+itsdangerous
+python-dotenv

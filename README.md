@@ -52,6 +52,64 @@ This project uses Tailwind CSS v4 with the Vite plugin:
 - Configuration is in `tailwind.config.js`
 - Uses the `@tailwindcss/vite` plugin for optimal performance (specifically for Vite apps)
 
+## Backend Setup
+
+### Prerequisites
+- Python 3.11 or higher
+- pip
+
+### Installation
+1. **Navigate to backend directory**:
+   ```bash
+   cd backend
+   ```
+
+2. **Create and activate virtual environment**:
+   ```bash
+   # Windows
+   python -m venv .venv
+   .venv\Scripts\activate
+   
+   # Mac/Linux
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+
+3. **Install dependencies**:
+   ```bash
+   pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
+
+4. **Initialize database**:
+   ```bash
+   python -c "
+   import sqlite3
+   db = sqlite3.connect('gbl.sqlite3')
+   db.execute('PRAGMA journal_mode=WAL;')
+   db.execute('PRAGMA synchronous=NORMAL;')
+   db.close()
+   print('SQLite ready (WAL mode).')
+   "
+   ```
+
+5. **Run the backend**:
+   ```bash
+   python run.py
+   ```
+
+The backend will be available at `http://localhost:5000`
+
+### API Endpoints
+- `GET /healthz` - Health check
+- `GET /readyz` - Readiness check
+- `GET /sessions` - List sessions (might change)
+- `POST /sessions` - Create session (might change)
+
+### Socket.IO Events (This might change in the future)
+- Room: `session:{id}`
+- Events: `state`, `attempt:new`, `grade:update`, `leaderboard:delta`
+
 ## Development Workflow
 
 ### Creating a new feature branch
