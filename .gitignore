@@ -171,3 +171,6 @@ alembic/versions/*.pyc
 # OS files
 .DS_Store
 Thumbs.db
+
+# Documentation files
+docs/

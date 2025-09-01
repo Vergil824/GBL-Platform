@@ -1,37 +1,22 @@
-import { useState } from 'react'
+import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom'
 import './App.css'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+import StudentJoinPage from './components/StudentJoinPage'
+import TutorDashboardPage from './components/TutorDashboardPage'
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1 className="text-4xl font-bold text-center text-blue-600">Vite + React</h1>
-      <div className="card">
-        <button 
-        onClick={() => setCount((count) => count + 1)}
-        className='bg-blue-500 text-white p-2 rounded-md'
-        >
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="text-red-500">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <Router>
+      <Routes>
+        {/* Redirect the root to student page by default*/}
+        <Route path="/" element={<Navigate to="/student" replace />}/>
+
+        {/* Student URL (this is public access) */}
+        <Route path="/student" element={<StudentJoinPage />} />
+
+        {/* Tutor URL (kept secret from students) */}
+        <Route path="/tutor" element={<TutorDashboardPage />} />
+      </Routes>
+    </Router>    
   )
 }
 

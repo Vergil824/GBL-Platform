@@ -26,7 +26,12 @@ def create_app():
 
     # Register routes as blueprints
     from app.routes.sessions import bp as sessions_bp
+    from app.routes.tutor import bp as tutor_bp
+    from app.routes.student import bp as student_bp
+
     app.register_blueprint(sessions_bp)
+    app.register_blueprint(tutor_bp)
+    app.register_blueprint(student_bp)
 
     socketio.init_app(app)
     return app
