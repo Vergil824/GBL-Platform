@@ -1,37 +1,96 @@
 import os
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, request
 from flask_socketio import SocketIO
 
 load_dotenv()
 
-socketio = SocketIO(cors_allowed_origins="*")
+class FlaskServer:
+    '''
+        Exposes methods to send data to specific clients
+    '''
+    app: Flask
+    ws: SocketIO
+    
+    addr:str
+    port:int
+    
+    def __init__(self, host:str, port:int):
+        self.addr = host
+        self.port = port
+        
+        self.app = Flask(__name__)
+        self.socketio = SocketIO(cors_allowed_origins="*")
 
-def create_app():
-    app = Flask(__name__)
-    app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///gbl.sqlite3")
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+        self.app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///gbl.sqlite3")
+        self.app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+        self.app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 
-    if not app.config["SECRET_KEY"]:
-        raise ValueError("SECRET_KEY is not set for Flask application - Let Niklas know to get access to key.")
+        if not self.app.config["SECRET_KEY"]:
+            raise ValueError("SECRET_KEY is not set for Flask application - Let Niklas know to get access to key.")
 
-    @app.get("/healthz")
-    def healthz():
-        return {"ok": True}
+        @self.app.get("/healthz")
+        def healthz():
+            return {"ok": True}
 
-    @app.get("/readyz")
-    def readyz():
-        return {"ok": True}
+        @self.app.get("/readyz")
+        def readyz():
+            return {"ok": True}
+        
+        @self.socketio.on("connect")
+        def echo_ws(message):
+            t = request.sid
+                    
+            print(f"{t} joined ")
 
-    # Register routes as blueprints
-    from app.routes.sessions import bp as sessions_bp
-    from app.routes.tutor import bp as tutor_bp
-    from app.routes.student import bp as student_bp
+        # Register routes as blueprints
+        from app.routes.sessions import bp as sessions_bp
+        from app.routes.tutor import bp as tutor_bp
+        from app.routes.student import bp as student_bp
 
-    app.register_blueprint(sessions_bp)
-    app.register_blueprint(tutor_bp)
-    app.register_blueprint(student_bp)
+        self.app.register_blueprint(sessions_bp)
+        self.app.register_blueprint(tutor_bp)
+        self.app.register_blueprint(student_bp)
 
-    socketio.init_app(app)
-    return app
+        self.socketio.init_app(self.app)
+        
+    def send_to_client(self, client_id:str, msg:str):
+        self.socketio.send(msg, to = client_id)
+
+    def run(self):
+        self.socketio.run(self.app, host = self.addr, port = self.port, debug=True)
+
+# def create_app():
+#     app = Flask(__name__)
+#     app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///gbl.sqlite3")
+#     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+#     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+
+#     if not app.config["SECRET_KEY"]:
+#         raise ValueError("SECRET_KEY is not set for Flask application - Let Niklas know to get access to key.")
+
+#     @app.get("/healthz")
+#     def healthz():
+#         return {"ok": True}
+
+#     @app.get("/readyz")
+#     def readyz():
+#         return {"ok": True}
+    
+#     @socketio.on("connect")
+#     def echo_ws(message):
+#         t = request.sid
+                
+#         print(f"{t} joined ")
+
+#     # Register routes as blueprints
+#     from app.routes.sessions import bp as sessions_bp
+#     from app.routes.tutor import bp as tutor_bp
+#     from app.routes.student import bp as student_bp
+
+#     app.register_blueprint(sessions_bp)
+#     app.register_blueprint(tutor_bp)
+#     app.register_blueprint(student_bp)
+
+#     socketio.init_app(app)
+#     return app

@@ -1,8 +1,9 @@
-from app import create_app, socketio
+from app import FlaskServer
 import signal
 import sys
 
-app = create_app()
+
+# app = create_app()
 
 def signal_handler(sig, frame):
     print('\nShutting down flask-socketio server...')
@@ -10,8 +11,14 @@ def signal_handler(sig, frame):
 
 if __name__ == "__main__":
     signal.signal(signal.SIGINT, signal_handler)
+    
+    host = "0.0.0.0"
+    port = 45231
+    print(f"Starting Flask-SocketIO server on http://{host}:{port}")
+    server = FlaskServer(host, port)
+
     try:
-        print("Starting Flask-SocketIO server on http://localhost:5000")
-        socketio.run(app, host="0.0.0.0", port=5000, debug=True)
+        # socketio.run(app, host=h, port=p, debug=True)
+        server.run()
     except KeyboardInterrupt:
         print("Flask SocketIO server stopped.")
