@@ -1,60 +1,144 @@
-import queue, threading, enum
+import queue, threading, enum, time
+from .Player import Player
+from .Gamemode import GameMode
+from .RoundHandler import RoundHandler
 
-from Player import Player
+from app import WebsocketPayload
+
+# Constants
+GAME_LOOP_PERIOD = 1/32 # How long to sleep the game loop thread for each loop
 
 class GameState(enum.Enum):
     NOT_STARTED = enum.auto()
     PLAYING = enum.auto()
     ENDED = enum.auto()
 
+class PlayerList():
+    '''
+        Abstracted interface for the list of players the game has tracked to provide
+        convenience methods
+    '''
+    players:list[Player]
+    
+    def __contains__(self, item) -> bool:
+        if type(item) == str:
+            for p in self.players:
+                if p.ID == item:
+                    return True
+            return False
+        elif type(item) == Player:
+            for p in self.players:
+                if item.ID == p.ID:
+                    return True
+            return False
+        
+        return False
+    
+    def add(self, to_add:Player):
+        self.players.append(to_add)
+        
+    def remove(self, to_rem:Player):
+        for i in range(len(self.players)):
+            if self.players[i].ID == to_rem.ID:
+                self.players.pop(i)
+                return
+            
+    def remove_with_id(self, to_rem_id:str):
+        for i in range(len(self.players)):
+            if self.players[i].ID == to_rem_id:
+                self.players.pop(i)
+                return
+
 class Game:
+    '''
+        A game instance represents one specific room running one specific game.
+        Therefore, this should not be created until the server host has decided on a gamemode
+        
+        load_gamemode is separate from the creation of the Game instance 
+        just for convenience and to avoid cluttering the arguments for the Game constructor.
+        
+        The game can maintain a "lobby" state by not calling start_game() in which
+        the server can ping the list of players
+    '''
+    pin:str
+    
     _game_active:bool
     
-    outbound_data:queue.Queue[tuple[Player, bytes]]
-    inbound_data:queue.Queue[tuple[Player, bytes]]
+    outbound_data:queue.Queue[tuple[Player, WebsocketPayload]]
+    inbound_data:queue.Queue[tuple[Player, WebsocketPayload]]
     
-    open_rooms:dict[str, list[Player]]
+    players:PlayerList
     
     game_state:GameState
     game_thread:threading.Thread
     
-    def __init__(self):
+    loaded_gamemode:GameMode
+    handler:RoundHandler
+    
+    parent:any          # The app class that instantiated this Game instance.
+                        # This is marked as any to avoid circular imports since we need to
+                        # dependency-inject the instance on creation
+    
+    def __init__(self, parent):
         self.game_thread = threading.Thread()
+        
+        self.parent = parent
+        self.handler = RoundHandler(self)
     
     
-    def accept_connection(self, ws_id:str) -> Player:
+    def accept_connection(self, handshake_payload:str) -> Player:
         '''
-            Constructs a Player instance given the client ID
+            Constructs a Player instance given the handshake payload from an incoming websocket
+            Within this payload is the game pin and player name
         '''
         
+    def receive_msg(self, player_id:str, content:str):
+        '''
+            Passes data sent from the connection identified by player_id with the payload content
+            down into the guts of the game loop
+        '''
     
     def recv_buffered(self):
         '''
             Empties the outbound_data queue and sends it to the websocket that corresponds to the player
+            
             Only call this within _game_thread
         '''
         while not self.inbound_data.empty():
             recipient, content = self.inbound_data.get()
             # Push data down to the Rounds
+            self.handler.send_msg(recipient, content)
         
     
     def send_buffered(self):
         '''
             Empties the inbound_data queue and sends it to the respective players.
+            
             Only call this within _game_thread
         '''
         while not self.outbound_data.empty():
             destination, content = self.outbound_data.get()
             # Send data to the player
+            self.parent.send_to_client(destination.ID, content)
             
+    def load_gamemode(self, to_load:GameMode):
+        '''
+            Initialises the given gamemode as the loaded gamemode.
             
+            If this game instance already has a loaded gamemode then it will end the existing game mode
+        '''
+        
+    def start_game(self):
+        '''
+            Starts up the game thread and calls on_start on the GameMode
+        '''
     
     def _game_thread(self):
         while self._game_active:
             self.send_buffered()
             self.recv_buffered()
             
+            self.handler.tick(GAME_LOOP_PERIOD) # Ideally this should be the time elapsed since last time this was called but I'm lazy so this'll do
             
-            # RoundHandler.tick
-            
+            time.sleep(GAME_LOOP_PERIOD)            
             
