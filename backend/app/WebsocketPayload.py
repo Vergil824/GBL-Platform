@@ -15,6 +15,11 @@ class WebsocketPayload:
         
         Additional type headers can be defined and consumed by other gamemodes but the following types are reserved for the header
         - "HANDSHAKE" used to pass the client's name and room ID when the client first establishes a connection
+            - The body of this payload is a JSON object with the following keys
+                - name: The nickname selected by the player
+                - pin: The room PIN to use
+        Any reserved type headers are consumed by the Game and not passed down into the GameMode and rounds while any headers the Game
+        object doesn't recognise are passed into the GameMode and Round objects
     '''
     
     body:str

@@ -34,6 +34,15 @@ class PlayerList():
         
         return False
     
+    def get(self, id:str) -> Player:
+        '''
+            Returns the player instance given its ID. Returns None if there is no Player with the given ID
+        '''
+        for i in self.players:
+            if i.ID == id:
+                return i
+        return None
+    
     def add(self, to_add:Player):
         self.players.append(to_add)
         
@@ -95,8 +104,24 @@ class Game:
     def receive_msg(self, player_id:str, content:str):
         '''
             Passes data sent from the connection identified by player_id with the payload content
-            down into the guts of the game loop
+            down into the guts of the game loop. 
+            
+            This handles decoding the JSON into a WebsocketPayload
         '''
+        plr = self.players.get(player_id)
+        pload = WebsocketPayload.decode(content)
+        # If plr is None and the pload has type HANDSHAKE then this is a fresh connection
+        if plr == None and pload.type == "HANDSHAKE":
+            pass
+        
+        self.inbound_data.put((plr, pload))
+    
+    def send_msg(self, player:Player, content:WebsocketPayload):
+        '''
+            Buffers the given message so that the game thread may send it to the given player
+            whenever its available to
+        '''
+        self.outbound_data.put((player, content))
     
     def recv_buffered(self):
         '''
@@ -105,7 +130,7 @@ class Game:
             Only call this within _game_thread
         '''
         while not self.inbound_data.empty():
-            recipient, content = self.inbound_data.get()
+            recipient, content = self.inbound_data.get()            
             # Push data down to the Rounds
             self.handler.send_msg(recipient, content)
         
@@ -132,6 +157,8 @@ class Game:
         '''
             Starts up the game thread and calls on_start on the GameMode
         '''
+        self._game_active = True
+        self.game_thread.start()
     
     def _game_thread(self):
         while self._game_active:

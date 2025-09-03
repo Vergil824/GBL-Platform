@@ -4,10 +4,10 @@ from .Round import Round
 
 class GameMode(abc.ABC):
     
-    Parent:any
+    parent:any
     
     def __init__(self, Game = None):
-        self.Parent = Game
+        self.parent = Game
         
     @abc.abstractmethod
     def create_round(self) -> Round:

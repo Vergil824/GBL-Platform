@@ -1,16 +1,22 @@
-
+from app import WebsocketPayload
 
 class Player:
     display_name:str
     ID:str
     
-    def __init__(self, websocket_id:str, display_name:str = None):
+    parent:any
+    
+    def __init__(self, websocket_id:str, parent:any, display_name:str = None):
         self.display_name = display_name
         self.ID = websocket_id
+        self.parent = parent
         
-    def send(msg:str):
+    def send(self, msg:WebsocketPayload):
         '''
             Marks the msg as data to be sent to the client when the game thread
             is next available to do so
         '''
+        self.parent.send_msg(self, msg)
         
+    def __hash__(self):
+        return hash(self.ID)
