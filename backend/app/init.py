@@ -3,6 +3,10 @@ from dotenv import load_dotenv
 from flask import Flask, request
 from flask_socketio import SocketIO
 
+from .WebsocketPayload import WebsocketPayload
+
+import game
+
 load_dotenv()
 
 class FlaskServer:
@@ -14,6 +18,8 @@ class FlaskServer:
     
     addr:str
     port:int
+    
+    game_obj:game.Game
     
     def __init__(self, host:str, port:int):
         self.addr = host
@@ -54,8 +60,11 @@ class FlaskServer:
 
         self.socketio.init_app(self.app)
         
-    def send_to_client(self, client_id:str, msg:str):
-        self.socketio.send(msg, to = client_id)
+        self.game_obj = game.Game(self)
+        
+    def send_to_client(self, client_id:str, msg:WebsocketPayload):
+        encoded = msg.encode()
+        self.socketio.send(encoded, to = client_id)
 
     def run(self):
         self.socketio.run(self.app, host = self.addr, port = self.port, debug=True)
