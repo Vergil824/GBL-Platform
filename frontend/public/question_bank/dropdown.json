@@ -1,0 +1,247 @@
+{
+  "type": "dropdown",
+  "version": 1,
+  "items": [
+    {
+      "id": "dd-001",
+      "instruction": "Match each process group with its primary focus.",
+      "pairs": [
+        { "prompt": "Initiating", "options": ["Authorize the project", "Define scope, schedule, and budget", "Complete project work", "Track and regulate performance", "Formal completion"], "answerIndex": 0 },
+        { "prompt": "Planning", "options": ["Authorize the project", "Define scope, schedule, and budget", "Complete project work", "Track and regulate performance", "Formal completion"], "answerIndex": 1 },
+        { "prompt": "Executing", "options": ["Authorize the project", "Define scope, schedule, and budget", "Complete project work", "Track and regulate performance", "Formal completion"], "answerIndex": 2 },
+        { "prompt": "Monitoring & Controlling", "options": ["Authorize the project", "Define scope, schedule, and budget", "Complete project work", "Track and regulate performance", "Formal completion"], "answerIndex": 3 },
+        { "prompt": "Closing", "options": ["Authorize the project", "Define scope, schedule, and budget", "Complete project work", "Track and regulate performance", "Formal completion"], "answerIndex": 4 }
+      ]
+    },
+    {
+      "id": "dd-002",
+      "instruction": "Match the knowledge area with one of its processes.",
+      "pairs": [
+        { "prompt": "Scope Management", "options": ["Define Scope", "Determine Budget", "Control Quality", "Identify Risks"], "answerIndex": 0 },
+        { "prompt": "Cost Management", "options": ["Define Scope", "Determine Budget", "Control Quality", "Identify Risks"], "answerIndex": 1 },
+        { "prompt": "Quality Management", "options": ["Define Scope", "Determine Budget", "Control Quality", "Identify Risks"], "answerIndex": 2 },
+        { "prompt": "Risk Management", "options": ["Define Scope", "Determine Budget", "Control Quality", "Identify Risks"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-003",
+      "instruction": "Match the leadership style with its description.",
+      "pairs": [
+        { "prompt": "Autocratic", "options": ["Manager makes decisions alone", "Team members participate in decisions", "Hands-off approach", "Focuses on supporting the team"], "answerIndex": 0 },
+        { "prompt": "Democratic", "options": ["Manager makes decisions alone", "Team members participate in decisions", "Hands-off approach", "Focuses on supporting the team"], "answerIndex": 1 },
+        { "prompt": "Laissez-faire", "options": ["Manager makes decisions alone", "Team members participate in decisions", "Hands-off approach", "Focuses on supporting the team"], "answerIndex": 2 },
+        { "prompt": "Servant Leadership", "options": ["Manager makes decisions alone", "Team members participate in decisions", "Hands-off approach", "Focuses on supporting the team"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-004",
+      "instruction": "Match each Agile artifact with its purpose.",
+      "pairs": [
+        { "prompt": "Product Backlog", "options": ["Prioritized list of requirements", "Tasks for the sprint", "Working product delivered each sprint", "Tracks remaining work"], "answerIndex": 0 },
+        { "prompt": "Sprint Backlog", "options": ["Prioritized list of requirements", "Tasks for the sprint", "Working product delivered each sprint", "Tracks remaining work"], "answerIndex": 1 },
+        { "prompt": "Increment", "options": ["Prioritized list of requirements", "Tasks for the sprint", "Working product delivered each sprint", "Tracks remaining work"], "answerIndex": 2 },
+        { "prompt": "Burndown Chart", "options": ["Prioritized list of requirements", "Tasks for the sprint", "Working product delivered each sprint", "Tracks remaining work"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-005",
+      "instruction": "Match each risk strategy with the correct risk type.",
+      "pairs": [
+        { "prompt": "Mitigate", "options": ["Negative risk (threat)", "Positive risk (opportunity)", "Both threats and opportunities"], "answerIndex": 0 },
+        { "prompt": "Transfer", "options": ["Negative risk (threat)", "Positive risk (opportunity)", "Both threats and opportunities"], "answerIndex": 0 },
+        { "prompt": "Exploit", "options": ["Negative risk (threat)", "Positive risk (opportunity)", "Both threats and opportunities"], "answerIndex": 1 },
+        { "prompt": "Accept", "options": ["Negative risk (threat)", "Positive risk (opportunity)", "Both threats and opportunities"], "answerIndex": 2 }
+      ]
+    },
+    {
+      "id": "dd-006",
+      "instruction": "Match contract type with its risk level for the buyer.",
+      "pairs": [
+        { "prompt": "Firm Fixed Price (FFP)", "options": ["Low risk for buyer", "High risk for buyer", "Medium risk for buyer"], "answerIndex": 0 },
+        { "prompt": "Cost Plus Fixed Fee (CPFF)", "options": ["Low risk for buyer", "High risk for buyer", "Medium risk for buyer"], "answerIndex": 1 },
+        { "prompt": "Time & Material (T&M)", "options": ["Low risk for buyer", "High risk for buyer", "Medium risk for buyer"], "answerIndex": 2 }
+      ]
+    },
+    {
+      "id": "dd-007",
+      "instruction": "Match each estimation technique with its description.",
+      "pairs": [
+        { "prompt": "Analogous Estimating", "options": ["Uses historical data from similar projects", "Uses mathematical models", "Optimistic, pessimistic, most likely", "Detailed work package analysis"], "answerIndex": 0 },
+        { "prompt": "Parametric Estimating", "options": ["Uses historical data from similar projects", "Uses mathematical models", "Optimistic, pessimistic, most likely", "Detailed work package analysis"], "answerIndex": 1 },
+        { "prompt": "Three-Point Estimating", "options": ["Uses historical data from similar projects", "Uses mathematical models", "Optimistic, pessimistic, most likely", "Detailed work package analysis"], "answerIndex": 2 },
+        { "prompt": "Bottom-up Estimating", "options": ["Uses historical data from similar projects", "Uses mathematical models", "Optimistic, pessimistic, most likely", "Detailed work package analysis"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-008",
+      "instruction": "Match each quality tool with its purpose.",
+      "pairs": [
+        { "prompt": "Control Chart", "options": ["Shows process stability", "Identifies most significant factors", "Identifies root causes", "Displays data distribution"], "answerIndex": 0 },
+        { "prompt": "Pareto Diagram", "options": ["Shows process stability", "Identifies most significant factors", "Identifies root causes", "Displays data distribution"], "answerIndex": 1 },
+        { "prompt": "Fishbone Diagram", "options": ["Shows process stability", "Identifies most significant factors", "Identifies root causes", "Displays data distribution"], "answerIndex": 2 },
+        { "prompt": "Histogram", "options": ["Shows process stability", "Identifies most significant factors", "Identifies root causes", "Displays data distribution"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-009",
+      "instruction": "Match each earned value metric with its formula.",
+      "pairs": [
+        { "prompt": "CPI", "options": ["EV ÷ AC", "EV ÷ PV", "EV – AC", "EV – PV"], "answerIndex": 0 },
+        { "prompt": "SPI", "options": ["EV ÷ AC", "EV ÷ PV", "EV – AC", "EV – PV"], "answerIndex": 1 },
+        { "prompt": "CV", "options": ["EV ÷ AC", "EV ÷ PV", "EV – AC", "EV – PV"], "answerIndex": 2 },
+        { "prompt": "SV", "options": ["EV ÷ AC", "EV ÷ PV", "EV – AC", "EV – PV"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-010",
+      "instruction": "Match each communication method with an example.",
+      "pairs": [
+        { "prompt": "Interactive", "options": ["Meetings, calls", "Emails, memos", "Intranet, knowledge base"], "answerIndex": 0 },
+        { "prompt": "Push", "options": ["Meetings, calls", "Emails, memos", "Intranet, knowledge base"], "answerIndex": 1 },
+        { "prompt": "Pull", "options": ["Meetings, calls", "Emails, memos", "Intranet, knowledge base"], "answerIndex": 2 }
+      ]
+    },
+    {
+      "id": "dd-011",
+      "instruction": "Match the role in Agile with its responsibility.",
+      "pairs": [
+        { "prompt": "Product Owner", "options": ["Prioritizes backlog", "Facilitates process, removes impediments", "Delivers product increment"], "answerIndex": 0 },
+        { "prompt": "Scrum Master", "options": ["Prioritizes backlog", "Facilitates process, removes impediments", "Delivers product increment"], "answerIndex": 1 },
+        { "prompt": "Development Team", "options": ["Prioritizes backlog", "Facilitates process, removes impediments", "Delivers product increment"], "answerIndex": 2 }
+      ]
+    },
+    {
+      "id": "dd-012",
+      "instruction": "Match each cost type with its example.",
+      "pairs": [
+        { "prompt": "Fixed Cost", "options": ["Office rent", "Overtime labor", "Developer salary for project", "Utilities"], "answerIndex": 0 },
+        { "prompt": "Variable Cost", "options": ["Office rent", "Overtime labor", "Developer salary for project", "Utilities"], "answerIndex": 1 },
+        { "prompt": "Direct Cost", "options": ["Office rent", "Overtime labor", "Developer salary for project", "Utilities"], "answerIndex": 2 },
+        { "prompt": "Indirect Cost", "options": ["Office rent", "Overtime labor", "Developer salary for project", "Utilities"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-013",
+      "instruction": "Match each process with its output.",
+      "pairs": [
+        { "prompt": "Develop Project Charter", "options": ["Project Charter", "Project Scope Statement", "Cost Baseline", "Closed Procurements"], "answerIndex": 0 },
+        { "prompt": "Define Scope", "options": ["Project Charter", "Project Scope Statement", "Cost Baseline", "Closed Procurements"], "answerIndex": 1 },
+        { "prompt": "Determine Budget", "options": ["Project Charter", "Project Scope Statement", "Cost Baseline", "Closed Procurements"], "answerIndex": 2 },
+        { "prompt": "Control Procurements", "options": ["Project Charter", "Project Scope Statement", "Cost Baseline", "Closed Procurements"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-014",
+      "instruction": "Match each stakeholder engagement level with its definition.",
+      "pairs": [
+        { "prompt": "Unaware", "options": ["Not aware of project", "Opposes project", "Supports project", "Actively engaged"], "answerIndex": 0 },
+        { "prompt": "Resistant", "options": ["Not aware of project", "Opposes project", "Supports project", "Actively engaged"], "answerIndex": 1 },
+        { "prompt": "Supportive", "options": ["Not aware of project", "Opposes project", "Supports project", "Actively engaged"], "answerIndex": 2 },
+        { "prompt": "Leading", "options": ["Not aware of project", "Opposes project", "Supports project", "Actively engaged"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-015",
+      "instruction": "Match each procurement document with its purpose.",
+      "pairs": [
+        { "prompt": "RFP", "options": ["Solicits proposals for solutions", "Requests price quotes", "Invites suppliers to bid"], "answerIndex": 0 },
+        { "prompt": "RFQ", "options": ["Solicits proposals for solutions", "Requests price quotes", "Invites suppliers to bid"], "answerIndex": 1 },
+        { "prompt": "IFB", "options": ["Solicits proposals for solutions", "Requests price quotes", "Invites suppliers to bid"], "answerIndex": 2 }
+      ]
+    },
+    {
+      "id": "dd-016",
+      "instruction": "Match each data gathering technique with an example.",
+      "pairs": [
+        { "prompt": "Brainstorming", "options": ["Generate many ideas", "Expert consensus anonymously", "Structured list of items", "One-on-one discussion"], "answerIndex": 0 },
+        { "prompt": "Delphi Technique", "options": ["Generate many ideas", "Expert consensus anonymously", "Structured list of items", "One-on-one discussion"], "answerIndex": 1 },
+        { "prompt": "Checklist", "options": ["Generate many ideas", "Expert consensus anonymously", "Structured list of items", "One-on-one discussion"], "answerIndex": 2 },
+        { "prompt": "Interview", "options": ["Generate many ideas", "Expert consensus anonymously", "Structured list of items", "One-on-one discussion"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-017",
+      "instruction": "Match each project document with its content.",
+      "pairs": [
+        { "prompt": "Issue Log", "options": ["Current problems", "Identified risks and responses", "Approved/rejected changes", "Stakeholder details"], "answerIndex": 0 },
+        { "prompt": "Risk Register", "options": ["Current problems", "Identified risks and responses", "Approved/rejected changes", "Stakeholder details"], "answerIndex": 1 },
+        { "prompt": "Change Log", "options": ["Current problems", "Identified risks and responses", "Approved/rejected changes", "Stakeholder details"], "answerIndex": 2 },
+        { "prompt": "Stakeholder Register", "options": ["Current problems", "Identified risks and responses", "Approved/rejected changes", "Stakeholder details"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-018",
+      "instruction": "Match each network diagram concept with its definition.",
+      "pairs": [
+        { "prompt": "Critical Path", "options": ["Longest path, minimum project duration", "Time activity can be delayed", "Activity starts earlier", "Activity delayed intentionally"], "answerIndex": 0 },
+        { "prompt": "Float", "options": ["Longest path, minimum project duration", "Time activity can be delayed", "Activity starts earlier", "Activity delayed intentionally"], "answerIndex": 1 },
+        { "prompt": "Lead", "options": ["Longest path, minimum project duration", "Time activity can be delayed", "Activity starts earlier", "Activity delayed intentionally"], "answerIndex": 2 },
+        { "prompt": "Lag", "options": ["Longest path, minimum project duration", "Time activity can be delayed", "Activity starts earlier", "Activity delayed intentionally"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-019",
+      "instruction": "Match each type of PMO with its authority.",
+      "pairs": [
+        { "prompt": "Supportive", "options": ["Advisory, low control", "Requires compliance", "High control, manages directly"], "answerIndex": 0 },
+        { "prompt": "Controlling", "options": ["Advisory, low control", "Requires compliance", "High control, manages directly"], "answerIndex": 1 },
+        { "prompt": "Directive", "options": ["Advisory, low control", "Requires compliance", "High control, manages directly"], "answerIndex": 2 }
+      ]
+    },
+    {
+      "id": "dd-020",
+      "instruction": "Match each agile ceremony with its purpose.",
+      "pairs": [
+        { "prompt": "Sprint Planning", "options": ["Define sprint goals", "Synchronize team progress", "Demonstrate product increment", "Improve processes"], "answerIndex": 0 },
+        { "prompt": "Daily Scrum", "options": ["Define sprint goals", "Synchronize team progress", "Demonstrate product increment", "Improve processes"], "answerIndex": 1 },
+        { "prompt": "Sprint Review", "options": ["Define sprint goals", "Synchronize team progress", "Demonstrate product increment", "Improve processes"], "answerIndex": 2 },
+        { "prompt": "Sprint Retrospective", "options": ["Define sprint goals", "Synchronize team progress", "Demonstrate product increment", "Improve processes"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-021",
+      "instruction": "Match each quality cost category with an example.",
+      "pairs": [
+        { "prompt": "Prevention", "options": ["Training", "Inspections", "Rework", "Warranty claims"], "answerIndex": 0 },
+        { "prompt": "Appraisal", "options": ["Training", "Inspections", "Rework", "Warranty claims"], "answerIndex": 1 },
+        { "prompt": "Internal Failure", "options": ["Training", "Inspections", "Rework", "Warranty claims"], "answerIndex": 2 },
+        { "prompt": "External Failure", "options": ["Training", "Inspections", "Rework", "Warranty claims"], "answerIndex": 3 }
+      ]
+    },
+    {
+      "id": "dd-022",
+      "instruction": "Match each stakeholder analysis tool with its usage.",
+      "pairs": [
+        { "prompt": "Power/Interest Grid", "options": ["Categorize stakeholders", "Compare engagement levels", "Identify priority stakeholders"], "answerIndex": 0 },
+        { "prompt": "Stakeholder Engagement Matrix", "options": ["Categorize stakeholders", "Compare engagement levels", "Identify priority stakeholders"], "answerIndex": 1 },
+        { "prompt": "Salience Model", "options": ["Categorize stakeholders", "Compare engagement levels", "Identify priority stakeholders"], "answerIndex": 2 }
+      ]
+    },
+    {
+      "id": "dd-023",
+      "instruction": "Match each resource optimization technique with its definition.",
+      "pairs": [
+        { "prompt": "Resource Leveling", "options": ["Adjust schedule to resolve conflicts", "Adjust within float without affecting critical path"], "answerIndex": 0 },
+        { "prompt": "Resource Smoothing", "options": ["Adjust schedule to resolve conflicts", "Adjust within float without affecting critical path"], "answerIndex": 1 }
+      ]
+    },
+    {
+      "id": "dd-024",
+      "instruction": "Match each Agile role with a key focus.",
+      "pairs": [
+        { "prompt": "Product Owner", "options": ["Maximizing product value", "Process facilitation", "Deliver working product"], "answerIndex": 0 },
+        { "prompt": "Scrum Master", "options": ["Maximizing product value", "Process facilitation", "Deliver working product"], "answerIndex": 1 },
+        { "prompt": "Team", "options": ["Maximizing product value", "Process facilitation", "Deliver working product"], "answerIndex": 2 }
+      ]
+    },
+    {
+      "id": "dd-025",
+      "instruction": "Match each stakeholder communication need with the appropriate channel.",
+      "pairs": [
+        { "prompt": "Senior executives", "options": ["Status reports", "Daily meetings", "Demonstrations / reviews"], "answerIndex": 0 },
+        { "prompt": "Project team", "options": ["Status reports", "Daily meetings", "Demonstrations / reviews"], "answerIndex": 1 },
+        { "prompt": "Customers", "options": ["Status reports", "Daily meetings", "Demonstrations / reviews"], "answerIndex": 2 }
+      ]
+    }
+  ]
+}

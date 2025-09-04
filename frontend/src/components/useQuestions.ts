@@ -1,0 +1,268 @@
+/**
+ * useQuestions.ts
+ * -----------------------------------------------------------------------------
+ * WHAT THIS FILE DOES
+ * - Encapsulates ALL business logic for question management (UI-agnostic):
+ *   - Load question banks from /public/question_bank/*.json
+ *   - Add questions (manual plain & from bank), remove questions
+ *   - Build the session payload used by routing/export/backend
+ *   - Import/Export questions as JSON (contract: { questions:[{ type, sourceId, data }] })
+ *   - Normalize plain questions to ensure `marking_criteria: []` exists
+ * - Provides a simple API (hook return values) for the page & panel components.
+ *
+ * BACKEND-RELATED NOTES
+ * - This hook DEFINES the payload contract consumed by the backend/router:
+ *     type SessionPayload = { questions: Array<{ type, sourceId, data }> }
+ *   where `data` is the FULL original question object (including marking_criteria for plain).
+ * - It does NOT call the backend itself. You can POST `buildSessionPayload()` result to your API.
+ * - If backend payload changes, update: `SessionPayload`, normalization logic, and related types.
+ * - Import expects the exact same shape that export produces.
+ * -----------------------------------------------------------------------------
+ */
+
+import { useEffect, useMemo, useState } from 'react'
+
+/** -------------------- Types & Contracts -------------------- */
+export type QType = 'plain' | 'mcq' | 'order' | 'dropdown'
+
+export type MarkingCriterion = { points: number; criterion: string; details: string }
+
+export type PlainItem = {
+  id: string
+  content: string
+  marking_criteria?: MarkingCriterion[]
+}
+export type McqItem = { id: string; question: string; options: string[]; answerIndex: number }
+export type OrderItem = { id: string; instruction: string; options: string[]; correctOrderIndex: number[] }
+export type DropdownPair = { prompt: string; options: string[]; answerIndex: number }
+export type DropdownItem = { id: string; instruction: string; pairs: DropdownPair[] }
+
+export type PlainBank = { type: 'plain'; version: number; items: PlainItem[] }
+export type McqBank = { type: 'mcq'; version: number; items: McqItem[] }
+export type OrderBank = { type: 'order'; version: number; items: OrderItem[] }
+export type DropdownBank = { type: 'dropdown'; version: number; items: DropdownItem[] }
+export type Banks = { plain: PlainBank; mcq: McqBank; order: OrderBank; dropdown: DropdownBank }
+
+export type SelectedQuestion = {
+  id: string
+  type: QType
+  sourceId: string
+  content: string
+  payload: PlainItem | McqItem | OrderItem | DropdownItem
+}
+
+export type SessionPayload = {
+  questions: Array<{
+    type: QType
+    sourceId: string
+    data: PlainItem | McqItem | OrderItem | DropdownItem
+  }>
+}
+
+export type Banner = { text: string; tone: 'success' | 'error' | 'info' }
+
+/** -------------------- Hook -------------------- */
+
+const BASE = `${import.meta.env.BASE_URL}question_bank`
+const MAX_PREVIEW_LEN = 160
+
+function nextId(): string {
+  return Math.random().toString(36).slice(2)
+}
+
+type UseQuestionsOpts = {
+  onBanner?: (b: Banner) => void
+}
+
+export function useQuestions(opts?: UseQuestionsOpts) {
+  const onBanner = opts?.onBanner
+
+  const [banks, setBanks] = useState<Banks | null>(null)
+  const [questions, setQuestions] = useState<SelectedQuestion[]>([])
+
+  // keep a set of used source ids to avoid duplicates
+  const usedIds = useMemo(() => new Set<string>(), [])
+
+  /** Load banks once */
+  useEffect(() => {
+    const loadBanks = async () => {
+      try {
+        const [plain, mcq, order, dropdown] = await Promise.all([
+          fetch(`${BASE}/plain.json`, { cache: 'no-cache' }).then(r => r.json()),
+          fetch(`${BASE}/mcq.json`, { cache: 'no-cache' }).then(r => r.json()),
+          fetch(`${BASE}/order.json`, { cache: 'no-cache' }).then(r => r.json()),
+          fetch(`${BASE}/dropdown.json`, { cache: 'no-cache' }).then(r => r.json()),
+        ])
+        setBanks({ plain, mcq, order, dropdown })
+      } catch (e) {
+        console.error('Failed to load question banks', e)
+        onBanner?.({ text: 'Failed to load question banks.', tone: 'error' })
+      }
+    }
+    loadBanks()
+  }, [onBanner])
+
+  /** Helpers */
+  function pickRandomUnused<T extends { id: string }>(items: T[]): T | null {
+    const pool = items.filter(it => !usedIds.has(it.id))
+    if (pool.length === 0) return null
+    return pool[Math.floor(Math.random() * pool.length)]
+  }
+
+  function toSelected(type: QType, bankItem: any): SelectedQuestion {
+    let preview = ''
+    switch (type) {
+      case 'plain': preview = bankItem.content; break
+      case 'mcq': preview = bankItem.question; break
+      case 'order':
+      case 'dropdown': preview = bankItem.instruction; break
+    }
+    const short = typeof preview === 'string' && preview.length > MAX_PREVIEW_LEN
+      ? preview.slice(0, MAX_PREVIEW_LEN - 3) + '…'
+      : preview
+
+    return {
+      id: nextId(),
+      type,
+      sourceId: bankItem.id ?? `manual-${nextId()}`,
+      content: short,
+      payload: bankItem as PlainItem | McqItem | OrderItem | DropdownItem,
+    }
+  }
+
+  function toSelectedFromData(type: QType, sourceId: string | undefined, data: any): SelectedQuestion {
+    let preview = ''
+    if (type === 'plain') preview = data.content
+    else if (type === 'mcq') preview = data.question
+    else preview = data.instruction
+    const short = typeof preview === 'string' && preview.length > MAX_PREVIEW_LEN
+      ? preview.slice(0, MAX_PREVIEW_LEN - 3) + '…'
+      : preview
+    const sid = sourceId ?? data?.id ?? `imported-${nextId()}`
+    return { id: nextId(), type, sourceId: sid, content: short, payload: data }
+  }
+
+  /** Public API */
+
+  function addManualPlain(text: string) {
+    const manual: PlainItem = { id: `manual-${nextId()}`, content: text }
+    usedIds.add(manual.id)
+    setQuestions(prev => [...prev, toSelected('plain', manual)])
+    onBanner?.({ text: 'Added a plain question.', tone: 'success' })
+  }
+
+  function addFromBank(type: QType) {
+    if (!banks) return
+    let chosen: any | null = null
+    if (type === 'plain') chosen = pickRandomUnused(banks.plain.items)
+    if (type === 'mcq') chosen = pickRandomUnused(banks.mcq.items)
+    if (type === 'order') chosen = pickRandomUnused(banks.order.items)
+    if (type === 'dropdown') chosen = pickRandomUnused(banks.dropdown.items)
+
+    if (!chosen) {
+      onBanner?.({ text: `No more ${type.toUpperCase()} questions available.`, tone: 'info' })
+      return
+    }
+    usedIds.add(chosen.id)
+    setQuestions(prev => [...prev, toSelected(type, chosen)])
+    onBanner?.({ text: `Added a ${type.toUpperCase()} question.`, tone: 'success' })
+  }
+
+  function removeSelected(id: string) {
+    setQuestions(prev => {
+      const target = prev.find(q => q.id === id)
+      if (target) usedIds.delete(target.sourceId)
+      return prev.filter(q => q.id !== id)
+    })
+    onBanner?.({ text: 'Removed a question.', tone: 'info' })
+  }
+
+  function getFullText(q: SelectedQuestion): string {
+    if (q.type === 'plain') return (q.payload as PlainItem).content
+    if (q.type === 'mcq') {
+      const p = q.payload as McqItem
+      const opts = p.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`).join('\n')
+      return `${p.question}\n\n${opts}`
+    }
+    if (q.type === 'order') {
+      const p = q.payload as OrderItem
+      return `${p.instruction}\n- ${p.options.join('\n- ')}`
+    }
+    const p = q.payload as DropdownItem
+    const prompts = p.pairs.map(pair => `• ${pair.prompt}`).join('\n')
+    return `${p.instruction}\n${prompts}`
+  }
+
+  function buildSessionPayload(): SessionPayload {
+    return {
+      questions: questions.map(q => {
+        const data: any = { ...q.payload }
+        if (q.type === 'plain' && !Array.isArray((data as PlainItem).marking_criteria)) {
+          data.marking_criteria = []
+        }
+        return { type: q.type, sourceId: q.sourceId, data }
+      }),
+    }
+  }
+
+  async function importFromFile(file: File) {
+    const isJson = file.type === 'application/json' || /\.json$/i.test(file.name || '')
+    if (!isJson) {
+      onBanner?.({ text: 'Please select a .json file.', tone: 'error' })
+      return
+    }
+    try {
+      const text = await file.text()
+      const obj = JSON.parse(text)
+      if (!obj || !Array.isArray(obj.questions)) {
+        onBanner?.({ text: 'Invalid format. Expected: { "questions": [...] }', tone: 'error' })
+        return
+      }
+      const imported: SelectedQuestion[] = []
+      for (const q of obj.questions as SessionPayload['questions']) {
+        if (!q?.type || !q?.data) continue
+        const candidate = toSelectedFromData(q.type, q.sourceId, q.data)
+        if (candidate.sourceId && !usedIds.has(candidate.sourceId)) {
+          usedIds.add(candidate.sourceId)
+          imported.push(candidate)
+        }
+      }
+      if (imported.length === 0) {
+        onBanner?.({ text: 'Nothing to import (all items are duplicates or invalid).', tone: 'info' })
+        return
+      }
+      setQuestions(prev => [...prev, ...imported])
+      onBanner?.({ text: `Imported ${imported.length} question(s).`, tone: 'success' })
+    } catch (e) {
+      console.error(e)
+      onBanner?.({ text: 'Invalid JSON content.', tone: 'error' })
+    }
+  }
+
+  function exportCurrent() {
+    const payload = buildSessionPayload()
+    const out = { _meta: { exportedAt: new Date().toISOString(), source: 'CreateGamePage' }, ...payload }
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `questions-${Date.now()}.json`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    onBanner?.({ text: 'Exported current questions.', tone: 'success' })
+  }
+
+  return {
+    banks,
+    questions,
+    addFromBank,
+    addManualPlain,
+    removeSelected,
+    getFullText,
+    buildSessionPayload,
+    importFromFile,
+    exportCurrent,
+  }
+}
