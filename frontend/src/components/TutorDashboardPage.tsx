@@ -7,24 +7,48 @@ interface Student {
     connected_at: string
 }
 
-export default function TutorDashboardPage() {
+interface TutorDashboardPageProps {
+    onLogout?: () => void
+}
+
+
+export default function TutorDashboardPage({onLogout}: TutorDashboardPageProps) {
     const [sessionPin, setSessionPin] = useState('')
     const [sessionActive, setSessionActive] = useState(false)
     const [students, setStudents] = useState<Student[]>([])
     const [loading, setLoading] = useState(true)
 
+    const handleLogout = () => {
+        if (onLogout) {
+            onLogout()
+        }
+    }
+
     useEffect(() => {
         fetchDashboardData()
-    }, [])
+    }, []) //get dashboard data on mount
 
+    const getAuthHeaders = () => {
+        const token = localStorage.getItem('tutor_token')
+        return {
+            'Content-Type': 'application/json',
+            ...(token && {'Authorization': `Bearer ${token}`})
+        }
+    }
+
+    // Updated API calls to use auth headers (just as an example for now)
     const fetchDashboardData = async () => {
         try {
-            const response = await fetch('/api/tutor/')
+            const response = await fetch('/api/tutor/', {
+                headers: getAuthHeaders()
+            })
             const data = await response.json()
             setSessionPin(data.session_pin)
 
             // Fetch connected students
-            const studentsResponse = await fetch('/api/tutor/students')
+            const studentsResponse = await fetch('/api/tutor/students', {
+                headers: getAuthHeaders()
+            })
             const studentsData = await studentsResponse.json()
             setStudents(studentsData.students || [])
         } catch (err) {
@@ -37,7 +61,8 @@ export default function TutorDashboardPage() {
     const handleStartSession = async () => {
         try {
             const response = await fetch('/api/tutor/session/start', {
-                method: 'POST'
+                method: 'POST',
+                headers: getAuthHeaders()
             })
             if (response.ok) {
                 setSessionActive(true)
@@ -50,7 +75,8 @@ export default function TutorDashboardPage() {
     const handleStopSession = async () => {
         try {
             const response = await fetch('/api/tutor/session/stop', {
-                method: 'POST'
+                method: 'POST',
+                headers: getAuthHeaders()
             })
             if (response.ok) {
                 setSessionActive(false)
@@ -77,8 +103,18 @@ export default function TutorDashboardPage() {
                         <h1 className="text-2xl font-bold text-gray-900">
                             Tutor Dashboard
                         </h1>
-                        <div className="text-sm text-gray-500">
-                            Secret URL: <code className="bg-gray-100 px-2 py-1 rounded">/tutor</code>
+                        <div className="flex items-center space-x-4">
+                            <div className="text-sm text-gray-500">
+                                Protected Route
+                            </div>
+                            {onLogout && (
+                                <button
+                                    onClick={handleLogout}
+                                    className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+                                >
+                                    Logout
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>
