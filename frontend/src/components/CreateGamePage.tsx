@@ -65,6 +65,8 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [showPicker, setShowPicker] = useState(false)
   const [freeText, setFreeText] = useState('')
+  const [selectedQuestionType, setSelectedQuestionType] = useState<QType>('plain') // New state for selected question type
+  const [mcqOptions, setMcqOptions] = useState<string[]>(['', '']) // New state for MCQ options
 
   /** Hook with all question logic; show errors/success via onBanner */
   const {
@@ -72,6 +74,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     questions,
     addFromBank,
     addManualPlain,
+    addManualMcq,
     removeSelected,
     getFullText,
     buildSessionPayload,
@@ -148,14 +151,85 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               Question Editor
             </div>
 
+            {/* Question Type Selector */}
+            <div className="mb-4">
+              <label htmlFor="question-type" className="block text-sm font-medium text-gray-700 mb-2">
+                Question Type
+              </label>
+              <select
+                id="question-type"
+                value={selectedQuestionType}
+                onChange={(e) => {
+                  setSelectedQuestionType(e.target.value as QType)
+                  setFreeText('') // Clear free text when changing question type
+                }}
+                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md bg-gray-100" // Changed to bg-gray-100
+              >
+                <option value="plain">Free Response</option>
+                <option value="mcq">Multiple Choice Question</option>
+              </select>
+            </div>
+
             {/* Free-text editor */}
-            <label className="block text-sm font-medium text-gray-700 mb-2">Content</label>
-            <textarea
-              value={freeText}
-              onChange={(e) => setFreeText(e.target.value)}
-              placeholder="Type your question content here... (optional - random bank pick does not use this)"
-              className="w-full h-64 rounded-xl border border-gray-300 px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+            {selectedQuestionType === 'plain' && (
+              <>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Content</label>
+                <textarea
+                  value={freeText}
+                  onChange={(e) => setFreeText(e.target.value)}
+                  placeholder="Type your question content here... (optional - random bank pick does not use this)"
+                  className="w-full h-64 rounded-xl border border-gray-300 px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </>
+            )}
+
+            {selectedQuestionType === 'mcq' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Question</label>
+                <textarea
+                  value={freeText} // Using freeText for the MCQ question for now
+                  onChange={(e) => setFreeText(e.target.value)}
+                  placeholder="Type your multiple choice question here..."
+                  className="w-full h-32 rounded-xl border border-gray-300 px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mb-4"
+                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Options</label>
+                {/* Placeholder for MCQ options */}
+                <div className="border rounded-xl p-4 bg-gray-50">
+                  {mcqOptions.map((option, index) => (
+                    <div key={index} className="flex items-center space-x-2 mb-2">
+                      <input
+                        type="text"
+                        value={option}
+                        onChange={(e) => {
+                          const newOptions = [...mcqOptions]
+                          newOptions[index] = e.target.value
+                          setMcqOptions(newOptions)
+                        }}
+                        placeholder={`Option ${index + 1}`}
+                        className="w-full rounded-xl border border-gray-300 px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                      {mcqOptions.length > 2 && (
+                        <button
+                          onClick={() => {
+                            const newOptions = mcqOptions.filter((_, i) => i !== index)
+                            setMcqOptions(newOptions)
+                          }}
+                          className="text-red-600 hover:text-red-800"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <button
+                    onClick={() => setMcqOptions([...mcqOptions, ''])}
+                    className="mt-4 inline-flex items-center rounded-xl bg-blue-600 text-white px-5 py-2.5 text-base hover:bg-blue-700"
+                  >
+                    Add Option
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Buttons */}
             <div className="mt-6 space-y-4">
@@ -163,14 +237,25 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                 <button
                   onClick={() => {
                     const text = freeText.trim()
-                    if (!text) return
-                    addManualPlain(text)
-                    setFreeText('')
+                    if (selectedQuestionType === 'plain') {
+                      if (!text) return
+                      addManualPlain(text)
+                      setFreeText('')
+                    } else if (selectedQuestionType === 'mcq') {
+                      const validOptions = mcqOptions.filter(opt => opt.trim() !== '')
+                      if (!text || validOptions.length < 2) {
+                        setBanner({ text: 'MCQ needs a question and at least two options.', tone: 'error' })
+                        return
+                      }
+                      addManualMcq(text, validOptions)
+                      setFreeText('')
+                      setMcqOptions(['', '']) // Reset MCQ options
+                    }
                   }}
-                  disabled={!freeText.trim()}
+                  disabled={selectedQuestionType === 'plain' ? !freeText.trim() : !freeText.trim() || mcqOptions.filter(opt => opt.trim() !== '').length < 2}
                   className="inline-flex items-center rounded-xl bg-blue-600 text-white px-5 py-2.5 text-base hover:bg-blue-700 disabled:opacity-50"
                 >
-                  Add as Plain
+                  {selectedQuestionType === 'plain' ? 'Add as Free Response' : 'Add as MCQ'}
                 </button>
 
                 {!showPicker ? (
