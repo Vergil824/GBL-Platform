@@ -9,17 +9,17 @@ export default function TutorDashBoard() {
   }
 
   return (
-    <div className="bg-white min-h-screen">
+    <div className="bg-white min-h-screen w-full">
       {/* Header */}
-      <header className="bg-white border-b px-6 py-4 sticky top-0 z-10">
+      <header className="bg-white border-b px-6 py-4 sticky top-0 z-10 w-full">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <h1 className="text-3xl font-bold">Tutor Dashboard</h1>
+          <h1 className="text-3xl font-bold text-gray-500">Tutor Dashboard</h1>
           <code className="text-sm text-gray-500">/tutor</code>
         </div>
       </header>
 
       {/* Gray section limits to dashboard content */}
-      <section className="bg-gray-50">
+      <section className="bg-gray-50 w-full">
         <div className="max-w-5xl mx-auto p-6 space-y-6">
           {/* Title */}
           <div className="text-center">
