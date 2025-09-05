@@ -67,6 +67,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const [freeText, setFreeText] = useState('')
   const [selectedQuestionType, setSelectedQuestionType] = useState<QType>('plain') // New state for selected question type
   const [mcqOptions, setMcqOptions] = useState<string[]>(['', '']) // New state for MCQ options
+  const [correctAnswerIndex, setCorrectAnswerIndex] = useState<number>(0) // New state for correct answer index
 
   /** Hook with all question logic; show errors/success via onBanner */
   const {
@@ -163,7 +164,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   setSelectedQuestionType(e.target.value as QType)
                   setFreeText('') // Clear free text when changing question type
                 }}
-                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md bg-gray-100" // Changed to bg-gray-100
+                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md bg-gray-100 text-black" // Added text-black
               >
                 <option value="plain">Free Response</option>
                 <option value="mcq">Multiple Choice Question</option>
@@ -196,7 +197,14 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                 {/* Placeholder for MCQ options */}
                 <div className="border rounded-xl p-4 bg-gray-50">
                   {mcqOptions.map((option, index) => (
-                    <div key={index} className="flex items-center space-x-2 mb-2">
+                    <div key={index} className="flex items-center space-x-2 mb-2 bg-white p-2 rounded-md">
+                      <input
+                        type="radio"
+                        name="correct-option"
+                        checked={correctAnswerIndex === index}
+                        onChange={() => setCorrectAnswerIndex(index)}
+                        className="form-radio h-4 w-4 text-blue-600"
+                      />
                       <input
                         type="text"
                         value={option}
@@ -213,6 +221,11 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                           onClick={() => {
                             const newOptions = mcqOptions.filter((_, i) => i !== index)
                             setMcqOptions(newOptions)
+                            if (correctAnswerIndex === index) {
+                              setCorrectAnswerIndex(0) // Reset if the correct answer is removed
+                            } else if (correctAnswerIndex > index) {
+                              setCorrectAnswerIndex(prev => prev - 1) // Adjust index if option before it is removed
+                            }
                           }}
                           className="text-red-600 hover:text-red-800"
                         >
@@ -247,9 +260,10 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                         setBanner({ text: 'MCQ needs a question and at least two options.', tone: 'error' })
                         return
                       }
-                      addManualMcq(text, validOptions)
+                      addManualMcq(text, validOptions, correctAnswerIndex)
                       setFreeText('')
                       setMcqOptions(['', '']) // Reset MCQ options
+                      setCorrectAnswerIndex(0) // Reset correct answer index
                     }
                   }}
                   disabled={selectedQuestionType === 'plain' ? !freeText.trim() : !freeText.trim() || mcqOptions.filter(opt => opt.trim() !== '').length < 2}

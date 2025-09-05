@@ -16,7 +16,7 @@
 
 import { TrashIcon } from '@radix-ui/react-icons'
 import React, { useRef } from 'react'
-import type { SelectedQuestion } from './useQuestions'
+import type { McqItem, SelectedQuestion } from './useQuestions'
 
 
 type Props = {
@@ -121,7 +121,23 @@ export default function SelectedQuestionsPanel({
               {/* Expanded body */}
               {expanded[q.id] && (
                 <div className="mt-3 text-sm text-gray-700 whitespace-pre-wrap break-words">
-                  {getFullText(q)}
+                  {q.type === 'mcq' ? (
+                    <div>
+                      <p className="font-bold text-gray-900">{(q.payload as McqItem).question}</p>
+                      <ul className="mt-2 space-y-1">
+                        {(q.payload as McqItem).options.map((option, optionIndex) => (
+                          <li
+                            key={optionIndex}
+                            className={`p-2 rounded-md ${optionIndex === (q.payload as McqItem).answerIndex ? 'bg-green-100 text-green-800' : ''}`}
+                          >
+                            {String.fromCharCode(65 + optionIndex)}. {option}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    getFullText(q)
+                  )}
                 </div>
               )}
             </li>
