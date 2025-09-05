@@ -1,4 +1,4 @@
-from app import WebsocketPayload
+from app.WebsocketPayload import WebsocketPayload
 
 class Player:
     display_name:str

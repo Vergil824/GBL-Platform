@@ -2,7 +2,7 @@ from .Gamemode import GameMode
 from .Round import Round
 from .Player import Player
 
-from app import WebsocketPayload
+from app.WebsocketPayload import WebsocketPayload
 
 class RoundHandler:
     '''

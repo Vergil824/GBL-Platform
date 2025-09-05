@@ -84,10 +84,31 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   } = useQuestions({ onBanner: setBanner })
 
   /** Start session with payload (router state) */
-  function startSession() {
+  async function startSession() {
     const sessionPayload = buildSessionPayload()
-    const pin = genPin()
-    navigate('/game-lobby', { state: { pin, sessionPayload } })
+
+    // generate the unique 6-char hex-like pin
+    const hex = '0123456789ABCDEF'
+    let pin = ''
+    for (let i = 0; i < 6; i++) pin += hex[Math.floor(Math.random() * hex.length)]
+
+    try {
+      const token = localStorage.getItem('tutor_token') || ''
+      const res = await fetch('/api/tutor/session/start', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` })
+        },
+        body: JSON.stringify({pin})
+      })
+      if (!res.ok) {
+        throw new Error("Failed to start session")
+      }
+      navigate('/game-lobby', { state: { pin, sessionPayload } })
+    } catch (e) {
+      setBanner({ text: 'Failed to start session. Try again.', tone: 'error' })
+    }
   }
 
   /** Add from bank with banner */

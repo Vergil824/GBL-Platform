@@ -1,5 +1,5 @@
 import json
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import os
 
@@ -79,7 +79,7 @@ def tutor_homepage():
     """Tutor dashboard data"""
     return jsonify({
         "role": "tutor",
-        "session_pin": "123456", # just for testing in real app we must have a function to generate a random game pin
+        "session_pin": None,
         "active_sessions": [],
         "connected_students": 0
     })
@@ -87,27 +87,48 @@ def tutor_homepage():
 @bp.post("/session/start")
 @require_tutor_auth
 def start_session():
-    """Starts a new session"""
+    """Starts or resets a session with a provided pin"""
+    data = request.get_json() or {}
+    pin = data.get("pin")
+    if not pin or not isinstance(pin, str) or len(pin) != 6:
+        return jsonify({"error": "PIN must be a 6-character string"}), 400
+    
+    server = current_app.config.get("APP_SERVER")
+    if not server:
+        return jsonify({"error": "Server not initialised"}), 500
+    
+    server.game_obj.start_session(pin)
+
     return jsonify({
         "message": "Session started",
-        "session_id": 1,
-        "pin": "123456" 
+        "pin": pin
     })
 
 @bp.post("/session/stop")
 @require_tutor_auth
 def stop_session():
     """Stops a session"""
+    # Clear the PIN to disable joining
+    server = current_app.config.get("APP_SERVER")
+    if server:
+        server.game_obj.stop_session()
+
     return jsonify({
         "message": "Session stopped"
-    })
+    }) 
 
 @bp.get("/students")
 @require_tutor_auth
 def get_connected_students():
     """Shows a list of connected students"""
+    server = current_app.config.get("APP_SERVER")
+    names = []
+    if server:
+        names = [p.display_name for p in server.game_obj.players.players]
+    
     return jsonify({
         "students": [
-            {"id": 1, "name": "Student 1", "connected_at": "2024-01-01T10:00:00Z"}
+            {"id": i + 1, "name": n, "connected_at": "2024-01-01T10:00:00Z"}
+            for i, n in enumerate(names)
         ]
     })

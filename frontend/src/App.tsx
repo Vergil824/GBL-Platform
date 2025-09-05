@@ -1,14 +1,15 @@
-import React, { useEffect, useState } from 'react'
-import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom'
-import './App.css'
-import StudentJoinPage from './components/StudentJoinPage'
-import TutorDashboardPage from './components/TutorDashboardPage'
-
+import React, { useEffect, useState } from 'react';
+import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom';
+import './App.css';
 import CreateGamePage from './components/CreateGamePage'; // new creategame page
 import GameLobbyPage from './components/GameLobbyPage'; // new gamelobyy page
+import StudentJoinPage from './components/StudentJoinPage';
 import TutorDashBoard from './components/TutorDashBoard'; // new tutordashboard page
-import TutorLoginPage from './components/TutorLoginPage'
+import TutorLoginPage from './components/TutorLoginPage';
 
+import StudentEnterNamePage from './components/StudentEnterNamePage';
+import StudentEnterPinPage from './components/StudentEnterPinPage';
+import StudentLobbyPage from './components/StudentLobbyPage';
 
 
 function App() {
@@ -96,8 +97,10 @@ function App() {
         {/* Redirect the root to student page by default*/}
         <Route path="/" element={<Navigate to="/student" replace />}/>
 
-        {/* Student URL (this is public access) */}
-        <Route path="/student" element={<StudentJoinPage />} />
+        {/* Student urls */}
+        <Route path="/student" element={<StudentEnterPinPage />} />
+        <Route path="/student/:pin" element={<StudentEnterNamePage />} />
+        <Route path="/student/:pin/lobby" element={<StudentLobbyPage />} />
 
         {/* Tutor URL - protected with authentication mechanism */}
         <Route path="/tutor" element={<TutorRoute />} />
