@@ -14,6 +14,7 @@
  * -----------------------------------------------------------------------------
  */
 
+import { TrashIcon } from '@radix-ui/react-icons'
 import React, { useRef } from 'react'
 import type { SelectedQuestion } from './useQuestions'
 
@@ -67,14 +68,14 @@ export default function SelectedQuestionsPanel({
           />
           <button
             onClick={triggerImport}
-            className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-gray-100"
+            className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-blue-700 text-white bg-blue-600"
             title="Import questions from a JSON file"
           >
             Import
           </button>
           <button
             onClick={onExport}
-            className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-gray-100"
+            className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-green-700 text-white bg-green-600"
             title="Export current questions as JSON"
           >
             Export
@@ -103,16 +104,16 @@ export default function SelectedQuestionsPanel({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setExpanded(s => ({ ...s, [q.id]: !s[q.id] }))}
-                    className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-gray-100"
+                    className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-gray-500 text-white bg-gray-400"
                   >
                     {expanded[q.id] ? 'Collapse' : 'Show full'}
                   </button>
                   <button
                     onClick={() => onRemove(q.id)}
-                    className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-gray-100"
+                    className="text-xs px-3 py-1 rounded-md border border-red-400 hover:bg-red-600 text-wite bg-red-500"
                     title="Delete"
                   >
-                    DEL
+                    <TrashIcon className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
