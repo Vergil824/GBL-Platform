@@ -35,8 +35,23 @@ function bannerClasses(tone: Banner['tone']) {
   return 'border-blue-200 bg-blue-50 text-blue-700' // info
 }
 
-export default function CreateGamePage() {
+interface CreateGamePageProps {
+  onLogout?: () => void
+}
+
+export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const navigate = useNavigate()
+
+  // Logout handler
+  const handleLogout = () => {
+    localStorage.removeItem('tutor_token')
+    if (onLogout) {
+      onLogout() // Update the auth state in App.tsx
+    } else { // fallback: force a full page reload
+      localStorage.removeItem('tutor_token')
+      window.location.href = '/tutor'
+    }
+  }
 
   /** Banner (auto dismiss in 3s) */
   const [banner, setBanner] = useState<Banner | null>(null)
@@ -87,7 +102,20 @@ export default function CreateGamePage() {
       <header className="bg-white border-b px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">Create Game</h1>
-          <div className="text-sm text-gray-500">/create-game</div>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={handleLogout}
+              className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+            >
+              Logout
+            </button>
+            <button
+              onClick={() => navigate('/tutor')}
+              className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors text-sm"
+            >
+              Dashboard
+            </button>
+          </div>
         </div>
       </header>
 

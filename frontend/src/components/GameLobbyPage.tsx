@@ -1,5 +1,5 @@
-import { useLocation } from 'react-router-dom'
 import { useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 /** Fallback PIN generator in case lobby is opened directly */
 function genPin(): string {
@@ -7,9 +7,26 @@ function genPin(): string {
   return String(n)
 }
 
-export default function GameLobbyPage() {
+interface GameLobbyPageProps {
+  onLogout?: () => void
+}
+
+export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
   const { state } = useLocation() as {
     state?: { pin?: string; sessionPayload?: unknown }
+  }
+
+  const navigate = useNavigate()
+
+  // Logout handler
+  const handleLogout = () => {
+    localStorage.removeItem('tutor_token')
+    if (onLogout) {
+      onLogout() // Update the auth state in App.tsx
+    } else { // fallback: force a full page reload
+      localStorage.removeItem('tutor_token')
+      window.location.href = '/tutor'
+    }
   }
 
   // Show the PIN passed from CreateGamePage; fallback to a random 6-digit
@@ -26,7 +43,20 @@ export default function GameLobbyPage() {
           <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">
             Game Lobby
           </h1>
-          <div className="text-sm text-gray-500">/game-lobby</div>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={handleLogout}
+              className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+            >
+              Logout
+            </button>
+            <button
+              onClick={() => navigate('/tutor')}
+              className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors text-sm"
+            >
+              Dashboard
+            </button>
+          </div>
         </div>
       </header>
 
