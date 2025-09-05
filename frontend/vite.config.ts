@@ -11,9 +11,9 @@ export default defineConfig({
   server: {
     proxy: {
       // Proxy API calls to the flask backend
-      '/api': 'http://localhost:5000',
+      '/api': 'http://localhost:45231',
       '/socket.io': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:45231',
         ws: true,
       }
     }

@@ -47,6 +47,9 @@ class FlaskServer:
         
         @self.socketio.on("connect")
         def echo_ws(message):
+            if message is None:
+                return
+                
             t = request.sid
             # Decode packet
             decoded = WebsocketPayload.decode(message)
