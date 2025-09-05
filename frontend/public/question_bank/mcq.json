@@ -1,0 +1,156 @@
+{
+  "type": "mcq",
+  "version": 1,
+  "items": [
+    {
+      "id": "mcq-001",
+      "question": "A project manager is assigned to a project that has unclear objectives. What should the project manager do first?",
+      "options": ["Begin developing the schedule", "Review the risk register", "Work with stakeholders to define project objectives", "Start resource allocation"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-002",
+      "question": "During project execution, a key stakeholder requests a change. What should the project manager do next?",
+      "options": ["Reject the change", "Immediately implement the change", "Submit the change request to the Change Control Board (CCB)", "Ask the sponsor for approval"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-003",
+      "question": "Which process group focuses on monitoring and measuring project performance to identify variances from the plan?",
+      "options": ["Initiating", "Executing", "Monitoring and Controlling", "Closing"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-004",
+      "question": "A project manager notices that a deliverable does not meet quality standards. What should the project manager do?",
+      "options": ["Reject the deliverable", "Update the lessons learned register", "Issue a change request", "Discuss corrective actions with the team"],
+      "answerIndex": 3
+    },
+    {
+      "id": "mcq-005",
+      "question": "What is the primary purpose of the project charter?",
+      "options": ["Authorize the project and the project manager", "Define the detailed schedule", "Provide the risk management plan", "List all stakeholders"],
+      "answerIndex": 0
+    },
+    {
+      "id": "mcq-006",
+      "question": "In which document are stakeholder expectations and engagement strategies captured?",
+      "options": ["Stakeholder Register", "Communications Management Plan", "Stakeholder Engagement Plan", "Project Charter"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-007",
+      "question": "Which conflict resolution technique is most likely to result in a win-win outcome?",
+      "options": ["Avoiding", "Compromising", "Collaborating", "Forcing"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-008",
+      "question": "A project manager is performing Earned Value Management (EVM). If EV = 50, AC = 60, PV = 55, what is the CPI?",
+      "options": ["0.83", "0.92", "1.10", "1.20"],
+      "answerIndex": 0
+    },
+    {
+      "id": "mcq-009",
+      "question": "Which contract type places the greatest risk on the buyer?",
+      "options": ["Cost Plus Incentive Fee (CPIF)", "Cost Plus Award Fee (CPAF)", "Firm Fixed Price (FFP)", "Time and Material (T&M)"],
+      "answerIndex": 3
+    },
+    {
+      "id": "mcq-010",
+      "question": "Which tool is commonly used to display the probability and impact of identified risks?",
+      "options": ["Risk breakdown structure", "Risk register", "Probability and Impact Matrix", "Monte Carlo analysis"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-011",
+      "question": "Which process is responsible for ensuring that project deliverables are formally accepted?",
+      "options": ["Validate Scope", "Control Scope", "Perform Quality Assurance", "Close Project"],
+      "answerIndex": 0
+    },
+    {
+      "id": "mcq-012",
+      "question": "A stakeholder complains about frequent changes to requirements. Which document should the project manager review?",
+      "options": ["Issue log", "Change log", "Lessons learned register", "Risk register"],
+      "answerIndex": 1
+    },
+    {
+      "id": "mcq-013",
+      "question": "In agile projects, what is the role of the product owner?",
+      "options": ["Remove impediments", "Facilitate team meetings", "Represent customer needs and prioritize backlog", "Manage the development team"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-014",
+      "question": "Which leadership style is most effective when the team is highly skilled and motivated?",
+      "options": ["Directive", "Coaching", "Delegating", "Autocratic"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-015",
+      "question": "Which knowledge area includes the process “Control Procurements”?",
+      "options": ["Procurement Management", "Scope Management", "Resource Management", "Risk Management"],
+      "answerIndex": 0
+    },
+    {
+      "id": "mcq-016",
+      "question": "What is the main objective of the lessons learned register?",
+      "options": ["Track cost variances", "Capture project knowledge for future use", "Record change requests", "Monitor stakeholder engagement"],
+      "answerIndex": 1
+    },
+    {
+      "id": "mcq-017",
+      "question": "Which scheduling technique identifies the longest path through the project?",
+      "options": ["Monte Carlo analysis", "Critical Path Method (CPM)", "Fast tracking", "Crashing"],
+      "answerIndex": 1
+    },
+    {
+      "id": "mcq-018",
+      "question": "Which process ensures that only authorized changes are implemented?",
+      "options": ["Integrated Change Control", "Scope Verification", "Configuration Management", "Monitor Risks"],
+      "answerIndex": 0
+    },
+    {
+      "id": "mcq-019",
+      "question": "What is the main output of the “Plan Quality Management” process?",
+      "options": ["Quality Metrics", "Quality Audit", "Quality Control Measurements", "Verified Deliverables"],
+      "answerIndex": 0
+    },
+    {
+      "id": "mcq-020",
+      "question": "Which technique is used to estimate the duration of an activity based on optimistic, pessimistic, and most likely estimates?",
+      "options": ["Critical Chain Method", "PERT", "Analogous Estimating", "Monte Carlo Simulation"],
+      "answerIndex": 1
+    },
+    {
+      "id": "mcq-021",
+      "question": "What is the difference between a risk and an issue?",
+      "options": ["A risk is certain; an issue is uncertain", "A risk is a potential future event; an issue is a current problem", "A risk is always negative; an issue is always positive", "There is no difference"],
+      "answerIndex": 1
+    },
+    {
+      "id": "mcq-022",
+      "question": "Which process group is responsible for creating the project management plan?",
+      "options": ["Initiating", "Planning", "Executing", "Monitoring and Controlling"],
+      "answerIndex": 1
+    },
+    {
+      "id": "mcq-023",
+      "question": "During execution, a project manager identifies that actual costs are higher than planned. Which report should be updated?",
+      "options": ["Work performance report", "Status report", "Variance report", "Lessons learned report"],
+      "answerIndex": 2
+    },
+    {
+      "id": "mcq-024",
+      "question": "In Agile, what is the time-boxed iteration called?",
+      "options": ["Sprint", "Epic", "Story", "Increment"],
+      "answerIndex": 0
+    },
+    {
+      "id": "mcq-025",
+      "question": "Which process is performed during project closing?",
+      "options": ["Develop Project Charter", "Validate Scope", "Finalize Lessons Learned", "Monitor Risks"],
+      "answerIndex": 2
+    }
+  ]
+}

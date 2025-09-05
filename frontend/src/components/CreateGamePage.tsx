@@ -1,0 +1,208 @@
+/**
+ * CreateGamePage.tsx
+ * -----------------------------------------------------------------------------
+ * WHAT THIS FILE DOES
+ * - Page container that wires UI + business logic:
+ *   - Shows top banner (success/info/error) with 3s auto-dismiss
+ *   - Hosts right-side editor (free text + add-from-bank menu)
+ *   - Uses SelectedQuestionsPanel for the left-side list & import/export
+ *   - On "Start Session" navigates to /game-lobby with payload in router state
+ *
+ * BACKEND-RELATED NOTES
+ * - No backend calls here by default.
+ * - To integrate with backend, replace/augment `startSession()` to POST the
+ *   `buildSessionPayload()` result to your API, or pass via router state as now.
+ * - Contract for backend payload is defined in useQuestions.ts (`SessionPayload`).
+ *   If backend changes, update useQuestions.ts and keep navigation/export in sync.
+ * -----------------------------------------------------------------------------
+ */
+
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import SelectedQuestionsPanel from './SelectedQuestionsPanel'
+import { useQuestions, type Banner, type QType } from './useQuestions'
+
+/** Simple 6-digit PIN generator */
+function genPin(): string {
+  const n = Math.floor(100000 + Math.random() * 900000)
+  return String(n)
+}
+
+/** Compose banner classes by tone */
+function bannerClasses(tone: Banner['tone']) {
+  if (tone === 'success') return 'border-green-200 bg-green-50 text-green-700'
+  if (tone === 'error') return 'border-red-200 bg-red-50 text-red-700'
+  return 'border-blue-200 bg-blue-50 text-blue-700' // info
+}
+
+export default function CreateGamePage() {
+  const navigate = useNavigate()
+
+  /** Banner (auto dismiss in 3s) */
+  const [banner, setBanner] = useState<Banner | null>(null)
+  useEffect(() => {
+    if (!banner) return
+    const t = setTimeout(() => setBanner(null), 3000)
+    return () => clearTimeout(t)
+  }, [banner])
+
+  /** UI local states */
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [showPicker, setShowPicker] = useState(false)
+  const [freeText, setFreeText] = useState('')
+
+  /** Hook with all question logic; show errors/success via onBanner */
+  const {
+    banks,
+    questions,
+    addFromBank,
+    addManualPlain,
+    removeSelected,
+    getFullText,
+    buildSessionPayload,
+    importFromFile,
+    exportCurrent,
+  } = useQuestions({ onBanner: setBanner })
+
+  /** Start session with payload (router state) */
+  function startSession() {
+    const sessionPayload = buildSessionPayload()
+    const pin = genPin()
+    navigate('/game-lobby', { state: { pin, sessionPayload } })
+  }
+
+  /** Add from bank with banner */
+  function onAddFromBank(type: QType) {
+    if (!banks) {
+      setBanner({ text: 'Question banks are not loaded yet.', tone: 'info' })
+      return
+    }
+    addFromBank(type)
+    setShowPicker(false)
+  }
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <header className="bg-white border-b px-8 py-6 sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">Create Game</h1>
+          <div className="text-sm text-gray-500">/create-game</div>
+        </div>
+      </header>
+
+      {/* Info banner */}
+      {banner && (
+        <div className="max-w-7xl mx-auto mt-4 px-6">
+          <div className={`rounded-xl border px-4 py-3 text-sm ${bannerClasses(banner.tone)}`}>
+            {banner.text}
+          </div>
+        </div>
+      )}
+
+      {/* Main */}
+      <main className="max-w-7xl mx-auto p-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Left: Selected Questions (list + import/export) */}
+          <SelectedQuestionsPanel
+            questions={questions}
+            expanded={expanded}
+            setExpanded={setExpanded}
+            onRemove={removeSelected}
+            onImport={importFromFile}
+            onExport={exportCurrent}
+            getFullText={getFullText}
+          />
+
+          {/* Right: Editor + Add flow + Start Session */}
+          <section className="bg-white border rounded-3xl p-6">
+            <div className="text-center text-base font-semibold text-gray-800 mb-4">
+              Question Editor
+            </div>
+
+            {/* Free-text editor */}
+            <label className="block text-sm font-medium text-gray-700 mb-2">Content</label>
+            <textarea
+              value={freeText}
+              onChange={(e) => setFreeText(e.target.value)}
+              placeholder="Type your question content here... (optional - random bank pick does not use this)"
+              className="w-full h-64 rounded-xl border border-gray-300 px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+
+            {/* Buttons */}
+            <div className="mt-6 space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  onClick={() => {
+                    const text = freeText.trim()
+                    if (!text) return
+                    addManualPlain(text)
+                    setFreeText('')
+                  }}
+                  disabled={!freeText.trim()}
+                  className="inline-flex items-center rounded-xl bg-blue-600 text-white px-5 py-2.5 text-base hover:bg-blue-700 disabled:opacity-50"
+                >
+                  Add as Plain
+                </button>
+
+                {!showPicker ? (
+                  <button
+                    onClick={() => setShowPicker(true)}
+                    disabled={!banks}
+                    className="inline-flex items-center rounded-xl px-5 py-2.5 text-base border border-gray-300 hover:bg-gray-50 disabled:opacity-50 text-neutral-900"
+                  >
+                    Add (from Bank)
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowPicker(false)}
+                    className="inline-flex items-center rounded-xl px-5 py-2.5 text-base border border-gray-300 hover:bg-gray-50 text-neutral-900"
+                  >
+                    Cancel
+                  </button>
+                )}
+
+                <button
+                  onClick={startSession}
+                  className="ml-auto inline-flex items-center rounded-xl bg-green-600 text-white px-5 py-2.5 text-base hover:bg-green-700"
+                  title="Navigate to game lobby with current questions"
+                >
+                  Start Session
+                </button>
+              </div>
+
+              {showPicker && (
+                <div className="space-y-3">
+                  <button
+                    onClick={() => onAddFromBank('plain')}
+                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                  >
+                    plain text
+                  </button>
+                  <button
+                    onClick={() => onAddFromBank('mcq')}
+                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                  >
+                    mcq
+                  </button>
+                  <button
+                    onClick={() => onAddFromBank('order')}
+                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                  >
+                    order
+                  </button>
+                  <button
+                    onClick={() => onAddFromBank('dropdown')}
+                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                  >
+                    dropdown
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  )
+}
