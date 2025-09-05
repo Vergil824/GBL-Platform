@@ -1,0 +1,48 @@
+import { useLocation } from 'react-router-dom'
+import { useMemo } from 'react'
+
+/** Fallback PIN generator in case lobby is opened directly */
+function genPin(): string {
+  const n = Math.floor(100000 + Math.random() * 900000)
+  return String(n)
+}
+
+export default function GameLobbyPage() {
+  const { state } = useLocation() as {
+    state?: { pin?: string; sessionPayload?: unknown }
+  }
+
+  // Show the PIN passed from CreateGamePage; fallback to a random 6-digit
+  const pin = useMemo(() => {
+    const p = (state?.pin ?? '').toString().trim()
+    return /^\d{6}$/.test(p) ? p : genPin()
+  }, [state?.pin])
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <header className="bg-white border-b px-8 py-6 sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">
+            Game Lobby
+          </h1>
+          <div className="text-sm text-gray-500">/game-lobby</div>
+        </div>
+      </header>
+
+      {/* PIN only (no left label text) */}
+      <div className="max-w-7xl mx-auto px-8 mt-10">
+        <div className="inline-flex items-center gap-3 rounded-2xl border-2 border-blue-200 bg-blue-50 px-8 py-4">
+          <span className="font-mono text-4xl font-extrabold tracking-widest text-blue-700">
+            {pin}
+          </span>
+        </div>
+      </div>
+
+      {/* Blank body placeholder (kept for future content) */}
+      <main className="max-w-7xl mx-auto px-8 pt-8 pb-20">
+        <section className="rounded-3xl border bg-gray-50 h-[60vh]" />
+      </main>
+    </div>
+  )
+}

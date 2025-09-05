@@ -1,0 +1,256 @@
+{
+  "type": "plain",
+  "version": 1,
+  "items": [
+    {
+      "id": "plain-001",
+      "content": "### Question: Choosing the Right Delivery Lifecycle (Agile Study Guide)\n\nScenario:\nA health-tech startup must deliver a compliant e-prescription service in 6 months. Regulatory requirements are stable but detailed; user needs are still being discovered and may change frequently. Hardware integration is outsourced to a vendor with milestone-based payments. Your team knows Scrum well, but the vendor prefers fixed-scope phases.\n\nQuestion:\nHow would you choose among predictive, iterative, agile, or hybrid lifecycles? State your decision criteria (e.g., requirements uncertainty, feedback cadence, compliance artifacts, vendor collaboration), and describe how you would tailor the approach to satisfy both audit needs and rapid learning.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Decision rationale grounded in context", "details": "Compares predictive/iterative/agile/hybrid vs requirements uncertainty, feedback cadence, compliance, and vendor constraints." },
+        { "points": 30, "criterion": "Tailoring & governance", "details": "Concrete tailoring to preserve agility (hybrid staging, gates, traceability, audit-ready artifacts, mapping compliance to ceremonies)." },
+        { "points": 20, "criterion": "Vendor collaboration plan", "details": "Aligns vendor milestones with increments (interface contracts, acceptance checkpoints, change control) given fixed-scope preference." },
+        { "points": 15, "criterion": "Risks & success measures", "details": "Identifies key risks/assumptions and defines measurable indicators (learning cadence, defect trends, audit readiness)." }
+      ]
+    },
+    {
+      "id": "plain-002",
+      "content": "### Question: Making the Agile Mindset Visible (Agile Study Guide)\n\nScenario:\nA new PM with a waterfall background keeps inserting “urgent” work mid-sprint and uses individual KPIs to push for speed, causing morale to drop and defects to rise.\n\nQuestion:\nFrom an agile values-and-principles perspective, list at least three behavior changes you would coach (e.g., value-based ordering, WIP limits, team-based performance). Explain how you would validate improvement within a single iteration.",
+      "marking_criteria": [
+        { "points": 40, "criterion": "Behavior changes aligned to agile values", "details": "At least three specific practices (protected sprint scope, team-based goals, visual WIP limits, value-based ordering, quality-first DoD)." },
+        { "points": 25, "criterion": "Coaching approach", "details": "Respectful, collaborative plan (pairing, experiments, working agreements) that addresses root causes." },
+        { "points": 25, "criterion": "Validation within one iteration", "details": "Short-cycle measures (escaped defects, WIP aging, % unplanned work, team sentiment) with expected signals." },
+        { "points": 10, "criterion": "Intake for urgent work", "details": "Clear triage/escalation path (expedite lane/policy) without undermining the sprint goal." }
+      ]
+    },
+    {
+      "id": "plain-003",
+      "content": "### Question: User Story + Acceptance Criteria + Spike (Agile Study Guide)\n\nScenario:\nThe Product Owner wants to “improve search experience” but has no measurable definition of success. The team plans to break this into multiple stories.\n\nQuestion:\nWrite one example user story (role, motivation, value) and 3–5 specific, verifiable acceptance criteria. Describe a spike to test key assumptions and how you would timebox and demonstrate its outcome.",
+      "marking_criteria": [
+        { "points": 25, "criterion": "User story quality", "details": "Clear role–motivation–value with INVEST and outcome orientation (not solution-prescriptive)." },
+        { "points": 35, "criterion": "Acceptance criteria", "details": "3–5 specific, testable, measurable criteria (e.g., response time thresholds, relevance proxies, accessibility behavior) suitable for automation." },
+        { "points": 25, "criterion": "Spike design", "details": "Key uncertainties, focused hypothesis, strict timebox, decision-ready outputs (prototype, benchmark results)." },
+        { "points": 15, "criterion": "Demo & learning integration", "details": "Explains how spike outcomes inform slicing/criteria and how they are demonstrated to stakeholders." }
+      ]
+    },
+    {
+      "id": "plain-004",
+      "content": "### Question: Backlog Refinement and Definition of Ready (Agile Study Guide)\n\nScenario:\nSprint Planning drags every time because items are unclear, dependencies are unknown, and estimates vary wildly. There is no shared Definition of Ready (DoR).\n\nQuestion:\nHow would you structure refinement cadence and participants? Propose a lightweight DoR with essential elements to ensure an item can enter a sprint.",
+      "marking_criteria": [
+        { "points": 25, "criterion": "Cadence & participants", "details": "Regular refinement rhythm, attendees (PO, devs, QA, SMEs) and preparation with just-in-time depth." },
+        { "points": 35, "criterion": "DoR content", "details": "Clear, minimal checklist (value/goal, acceptance criteria, sized/splittable, dependencies/risks, testability, data/env needs)." },
+        { "points": 25, "criterion": "Clarity techniques", "details": "Story mapping, slicing patterns, definition workshops, dependency visualization to reduce variance." },
+        { "points": 15, "criterion": "Evidence of improvement", "details": "Indicators such as shorter planning, fewer carry-overs, and more stable estimates." }
+      ]
+    },
+    {
+      "id": "plain-005",
+      "content": "### Question: Relative Estimation Without Velocity Abuse (Agile Study Guide)\n\nScenario:\nLeadership now targets “60 story points per sprint” and ties it to performance. Teams start inflating points and deferring quality work.\n\nQuestion:\nExplain why velocity should not be a cross-team comparison metric or hard target. Propose two healthier forecasting techniques (e.g., range forecasting, Monte Carlo / historical percentiles) and how you keep relative estimation consistent over time.",
+      "marking_criteria": [
+        { "points": 30, "criterion": "Critique of velocity misuse", "details": "Explains relativity, context dependence, gaming and quality risks; suggests safer uses (within-team trend only)." },
+        { "points": 35, "criterion": "Healthier forecasting", "details": "Two techniques described clearly (probabilistic ranges, throughput percentiles, Monte Carlo), inputs/outputs, interpreting percentiles." },
+        { "points": 20, "criterion": "Consistency of relative estimation", "details": "Reference stories, calibration sessions, DoR/DoD alignment, handling defects/tech debt without point inflation." },
+        { "points": 15, "criterion": "Quality safeguards", "details": "Acceptance/DoD, WIP control, explicit inclusion of non-feature work in planning." }
+      ]
+    },
+    {
+      "id": "plain-006",
+      "content": "### Question: Using Kanban to Break a Delivery Bottleneck (Agile Study Guide)\n\nScenario:\nA microservices team’s lead time is long. Reviews often slip due to “waiting for code review/deploy.” The current board hides queues and aging work.\n\nQuestion:\nDescribe how you will visualize the workflow, set WIP limits, define pull policies, and use an aging chart or cumulative flow diagram to confirm the bottleneck is relieved.",
+      "marking_criteria": [
+        { "points": 25, "criterion": "Workflow visualization", "details": "End-to-end board exposing queues/hand-offs (Coding → Review → Merge → Deploy → Verify) with explicit policies." },
+        { "points": 30, "criterion": "WIP limits & pull policies", "details": "Concrete limits per stage, pull rules, swarming priorities, and expedite criteria." },
+        { "points": 30, "criterion": "Metrics & analysis", "details": "Correct use of aging WIP and CFD (band widths, arrival/completion rates) to derive actions." },
+        { "points": 15, "criterion": "Improvement experiments", "details": "Targeted changes (review SLAs, pairing, trunk-based CI/CD) with expected impact on lead/cycle time." }
+      ]
+    },
+    {
+      "id": "plain-007",
+      "content": "### Question: Flow Metrics for Predictability (Agile Study Guide)\n\nScenario:\nBusiness wants more reliable release commitments, but cycle time is highly variable.\n\nQuestion:\nSelect 2–3 flow metrics (e.g., throughput, WIP, cycle time). Explain how small batches and queue management reduce variability and improve forecasting.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Metric selection & definition", "details": "Chooses 2–3 appropriate metrics with clear definitions and collection method (e.g., cycle time start→done, weekly throughput)." },
+        { "points": 35, "criterion": "Variability reduction", "details": "Explains how small batches, limiting WIP, and queue management reduce tail risk and stabilize delivery." },
+        { "points": 20, "criterion": "Forecasting usage", "details": "Percentile-based commitments or SLEs derived from the chosen metrics." },
+        { "points": 10, "criterion": "Antipattern awareness", "details": "Notes pitfalls (local optimizations, ignoring classes of service, metric gaming)." }
+      ]
+    },
+    {
+      "id": "plain-008",
+      "content": "### Question: Acceptance Criteria vs. Definition of Done (Agile Study Guide)\n\nScenario:\nQA suggests putting “performance test report” into every story’s acceptance criteria; developers argue it belongs in the team Definition of Done (DoD).\n\nQuestion:\nClarify what belongs in story-level acceptance criteria versus the team-level DoD. Provide a DoD example for a web services team that ensures releasable increments.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Clear differentiation", "details": "Distinguishes story acceptance criteria (behavior/value per story) from DoD (shared quality/compliance gates across all work)." },
+        { "points": 40, "criterion": "DoD example quality", "details": "Concrete, realistic DoD for web services (code review, unit/integration tests, performance thresholds, security checks, docs, deployability)." },
+        { "points": 15, "criterion": "Releasability focus", "details": "Shows how DoD ensures potentially shippable increments and consistent quality." },
+        { "points": 10, "criterion": "Team alignment & evolution", "details": "Visibility, periodic review, and adapting DoD as capabilities mature." }
+      ]
+    },
+    {
+      "id": "plain-009",
+      "content": "### Question: Risk-Informed Backlog Ordering (Agile Study Guide)\n\nScenario:\nA payment gateway re-platform has compliance, third-party API, and performance risks. The PO wants to build “visible features” first.\n\nQuestion:\nExplain how to front-load uncertainty/impact via spikes or MVP slices and incorporate risk-adjusted value into ordering decisions.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Early risk reduction", "details": "Spikes/MVP slices targeting compliance, external API, and performance uncertainties with explicit learning outcomes." },
+        { "points": 35, "criterion": "Risk-adjusted ordering", "details": "Method such as WSJF with Risk Reduction/Opportunity Enablement or cost of delay to balance value and uncertainty." },
+        { "points": 20, "criterion": "Validation strategy", "details": "Assumption tests early (sandbox contract tests, perf budgets) feeding results back into ordering decisions." },
+        { "points": 10, "criterion": "Stakeholder alignment", "details": "Communicates rationale to stakeholders who prefer visible features, linking risk burn-down to faster, safer delivery." }
+      ]
+    },
+    {
+      "id": "plain-010",
+      "content": "### Question: Architecture & UX Enablers in the Backlog (Agile Study Guide)\n\nScenario:\nThe team wants to adopt event-driven architecture while UX needs time for usability research, but there’s pressure to ship features quickly.\n\nQuestion:\nHow will you represent enabling work (architecture/UX) in the backlog and maintain a visible, value-oriented cadence alongside feature delivery?",
+      "marking_criteria": [
+        { "points": 30, "criterion": "Backlog representation", "details": "Explicit enabler items with outcomes, acceptance criteria, and traceability to feature value (platform capabilities, UX insights)." },
+        { "points": 30, "criterion": "Cadence & capacity", "details": "Capacity allocation/guardrails (e.g., % for enablers), dual-track discovery/spikes, regular demo of enabler outcomes." },
+        { "points": 25, "criterion": "Synchronization", "details": "Integrates architecture/UX work with vertical feature slices (feature toggles, contracts) without blocking flow." },
+        { "points": 15, "criterion": "Risk & communication", "details": "Identifies risks (invisible work, tech debt) and uses transparent communication (roadmap, architecture runway, UX artifacts)." }
+      ]
+    },
+    {
+      "id": "plain-011",
+      "content": "### Question: Agile-Friendly Contracting (Agile Study Guide)\n\nScenario:\nYou must source external data feeds. The provider insists on fixed scope + fixed price; your team delivers iteratively.\n\nQuestion:\nRecommend two contract/settlement patterns compatible with agile collaboration (e.g., capped T&M, outcome/milestone-based payments, adaptive change clauses). Define what a verifiable value milestone looks like.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Contract patterns & rationale", "details": "Recommends two suitable patterns (e.g., capped T&M, milestone/outcome-based, unit pricing, adaptive change clauses) and explains fit to iterative delivery." },
+        { "points": 30, "criterion": "Verifiable value milestones", "details": "Defines SMART, objectively testable milestones (data quality/SLA met, integration contract tests pass, usable increment in prod-like env) with acceptance evidence." },
+        { "points": 20, "criterion": "Risk/commercial alignment", "details": "Addresses change control, IP/licensing, SLAs/credits, termination, and incentives that reward early value and collaboration." },
+        { "points": 15, "criterion": "Governance & transparency", "details": "Describes cadence (joint reviews/demos), artifact sharing, and dispute/escalation paths that keep both parties aligned." }
+      ]
+    },
+    {
+      "id": "plain-012",
+      "content": "### Question: Collaboration Across Time Zones (Agile Study Guide)\n\nScenario:\nTeam members are split between UTC+8 and UTC−5 with only 1 hour overlap. Daily Scrums feel performative and information goes stale.\n\nQuestion:\nDesign a synchronous + asynchronous collaboration system (meeting rhythms, async templates, working agreements) and describe how tooling/boards keep transparency high.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Sync/async rhythm design", "details": "Defines core hours, handoff windows, rotating overlap, and minimal synchronous ceremonies with clear purposes." },
+        { "points": 30, "criterion": "Async practices & agreements", "details": "Provides templates (daily update, decision log, RFC), SLAs for response/hand-off, and norms for clarity/timeboxing." },
+        { "points": 20, "criterion": "Tooling & board transparency", "details": "Single source of truth (statuses, owners, due dates, time-zone friendly views, WIP/aging), notifications and dashboards." },
+        { "points": 15, "criterion": "Validation signals", "details": "Measures latency to unblock, stale-item count, missed handoffs, and sentiment within one iteration." }
+      ]
+    },
+    {
+      "id": "plain-013",
+      "content": "### Question: Lightweight Cross-Team Coordination (Agile Study Guide)\n\nScenario:\nExecutives want a single heavy framework to “standardize” all teams. You worry about ceremony overload.\n\nQuestion:\nWithout adopting a heavyweight framework, how would you coordinate multiple teams (e.g., shared sprint boundaries, dependency board, architecture community, integrated demos)?",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Coordination mechanisms", "details": "Proposes pragmatic practices (Scrum of Scrums, dependency board, integrated demos, shared sprint/PI calendar where helpful)." },
+        { "points": 25, "criterion": "Minimalism & fit-for-purpose", "details": "Explains how to avoid ceremony bloat; defines minimal rules, roles, and cadences tailored to context." },
+        { "points": 25, "criterion": "Architecture & alignment", "details": "Uses communities of practice/tech leads, interface contracts, and decision records to align without central bottlenecks." },
+        { "points": 15, "criterion": "Evidence of effectiveness", "details": "Tracks dependency lead time, cross-team blockers, and release predictability improvements." }
+      ]
+    },
+    {
+      "id": "plain-014",
+      "content": "### Question: Compliance with “Just-Enough” Documentation (Agile Study Guide)\n\nScenario:\nAuditors require traceability, change logs, and release approvals; the team fears documentation drag.\n\nQuestion:\nPropose a minimum viable documentation set and ownership model, and show how to embed these into everyday flow (e.g., DoD, automated pipelines) to minimize overhead.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Minimum viable doc set", "details": "Identifies essential artifacts (traceability matrix, change log, release approval record, risk register) mapped to audit needs." },
+        { "points": 20, "criterion": "Ownership & roles", "details": "Defines who maintains what (PO/BA for traceability, Dev for tech docs, QA for evidence, Release owner for approvals/RACI)." },
+        { "points": 30, "criterion": "Flow integration & automation", "details": "Bakes into DoD and CI/CD (auto trace links, changelog from commits, approvals via pipeline gates, test evidence capture)." },
+        { "points": 15, "criterion": "Auditability & efficiency metrics", "details": "Shows sample outputs and measures overhead (doc cycle time, defects from audit findings) trending down." }
+      ]
+    },
+    {
+      "id": "plain-015",
+      "content": "### Question: Release Cadence and Risk Management (Agile Study Guide)\n\nScenario:\nMarketing wants a monthly release window, but some features span two sprints.\n\nQuestion:\nExplain how release trains/branches, feature flags, and progressive delivery maintain cadence. Describe rollback and contingency strategies.",
+      "marking_criteria": [
+        { "points": 30, "criterion": "Cadence mechanisms", "details": "Explains release trains, trunk/branch model, and how unfinished work is isolated with flags to keep monthly cadence." },
+        { "points": 25, "criterion": "Progressive delivery", "details": "Describes canary/gradual rollout, rings, approvals, guardrails, and observability requirements." },
+        { "points": 30, "criterion": "Rollback/contingency", "details": "Details blue/green, instant flag-off, DB migration strategies (expand/contract), and playbooks with RTO/RPO." },
+        { "points": 15, "criterion": "Readiness & governance", "details": "Go/no-go checklist, release criteria, incident drills, and metrics on deployment frequency/change fail rate." }
+      ]
+    },
+    {
+      "id": "plain-016",
+      "content": "### Question: Tailoring for Dual Domains (PMBOK® Guide – Seventh Edition)\n\nScenario:\nA “smart construction site” initiative includes civil works and a custom software platform with very different uncertainty profiles and rhythms.\n\nQuestion:\nUsing the Seventh Edition’s principle- and performance-domain lens, propose a tailoring strategy: how will you govern and integrate two distinct value streams? Which models/methods/artifacts will you differentiate?",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Tailoring strategy & governance", "details": "Explains differentiated lifecycles, controls, and decision rights for civil vs. software; defines integration governance." },
+        { "points": 25, "criterion": "Differentiated models/methods/artifacts", "details": "Selects domain-specific tools (e.g., CPM, Earned Value, stage gates vs. agile backlog, SLEs, DoD) and why." },
+        { "points": 25, "criterion": "Integration mechanisms", "details": "Defines synchronization points, interface contracts, shared milestones, and change integration across streams." },
+        { "points": 15, "criterion": "Risk/compliance alignment", "details": "Addresses safety/regulatory for civil and security/quality for software with appropriate assurance evidence." }
+      ]
+    },
+    {
+      "id": "plain-017",
+      "content": "### Question: Value Delivery and Benefits Realization (PMBOK® Guide – Seventh Edition)\n\nScenario:\nThe project met scope/schedule/cost, yet adoption is low and benefits lag. The sponsor questions the project’s value.\n\nQuestion:\nDesign a closed loop from business case to benefits realization (leading/lagging indicators, milestones, operational handover) and explain how you will validate and recalibrate value hypotheses during delivery.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Benefits model & indicators", "details": "Defines leading/lagging KPIs, benefit owners, target baselines, and assumptions linking outputs to outcomes." },
+        { "points": 25, "criterion": "Closed-loop flow", "details": "Maps stages from business case → increments → adoption → operational handover with readiness and training." },
+        { "points": 25, "criterion": "Validation & recalibration", "details": "Uses experiments, A/B or pilots, and feedback to adjust backlog/benefit hypotheses during delivery." },
+        { "points": 15, "criterion": "Sustainment plan", "details": "Post-launch tracking cadence, benefits register, triggers for corrective actions, and sunset criteria." }
+      ]
+    },
+    {
+      "id": "plain-018",
+      "content": "### Question: Stakeholder Engagement for Conflicting Priorities (PMBOK® Guide – Seventh Edition)\n\nScenario:\nRegulators emphasize compliance; a key customer wants speed to market; Operations worries about maintainability. Conflicts escalate.\n\nQuestion:\nSketch a high-level stakeholder map and engagement plan (influence/interest, communication cadence, decision boundaries) and describe how you’ll handle “high influence, high conflict” cases.",
+      "marking_criteria": [
+        { "points": 30, "criterion": "Stakeholder mapping", "details": "Identifies key groups with influence/interest assessment and conflict hotspots." },
+        { "points": 30, "criterion": "Engagement plan & boundaries", "details": "Defines cadence, channels, decision rights/RACI, and escalation paths tailored to each segment." },
+        { "points": 25, "criterion": "Handling high influence/high conflict", "details": "Applies facilitation, trade-off frameworks, mediators, and decision records to reach durable agreements." },
+        { "points": 15, "criterion": "Validation & monitoring", "details": "Success signals (reduced escalations, clearer decisions) and feedback loops to adapt the plan." }
+      ]
+    },
+    {
+      "id": "plain-019",
+      "content": "### Question: Progressive Elaboration with Guardrails (PMBOK® Guide – Seventh Edition)\n\nScenario:\nLeadership demands a fully detailed WBS and fixed baselines early for an innovation project with high uncertainty.\n\nQuestion:\nExplain rolling-wave planning and change tolerance: which baselines stay flexible vs. firm? Provide a phase-based plan that maintains control without false precision.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Rolling-wave explanation", "details": "Clarifies near-term detail vs. long-term coarse plans; revisiting cadence and criteria." },
+        { "points": 30, "criterion": "Baselines & tolerance", "details": "Specifies which baselines are flexible (scope/detail) vs. firm (vision, guardrails, budget caps), with thresholds for change." },
+        { "points": 20, "criterion": "Phase-based control plan", "details": "Outlines phases/gates, entry/exit criteria, and evidence required at each step without over-specifying." },
+        { "points": 15, "criterion": "Risk-informed adjustments", "details": "Connects learning to baseline updates; uses reserves and decision logs to maintain control." }
+      ]
+    },
+    {
+      "id": "plain-020",
+      "content": "### Question: Measurement System and Early Warning (PMBOK® Guide – Seventh Edition)\n\nScenario:\nLate quality issues cause expensive rework, yet status dashboards showed “green” throughout.\n\nQuestion:\nPropose a multi-dimensional measurement system (delivery, quality, value, team health) with at least three leading indicators and describe your visualization/exception management approach.",
+      "marking_criteria": [
+        { "points": 30, "criterion": "Multi-dimensional framework", "details": "Covers delivery, quality, value, and team health with clear definitions and owners." },
+        { "points": 30, "criterion": "Leading indicators", "details": "At least three specific leading signals (e.g., WIP aging, escaped defect trend inflection, build failure rate, MTTR, cycle time percentiles)." },
+        { "points": 25, "criterion": "Visualization & thresholds", "details": "Designs dashboards with SLO/SLE bands, control limits, alerts, and drill-downs for exception handling." },
+        { "points": 15, "criterion": "Governance & response", "details": "Defines review cadence, RCAs, and rapid countermeasures tied to indicator breaches." }
+      ]
+    },
+    {
+      "id": "plain-021",
+      "content": "### Question: Systems Thinking for Platform/App Team Dynamics (PMBOK® Guide – Seventh Edition)\n\nScenario:\nA platform team’s delays block five app teams; urgent app requests destabilize the platform—creating a push-pull spiral.\n\nQuestion:\nUse systems thinking to analyze feedback loops and local optimization traps. Propose governance/tempo mechanisms to balance demand vs. capacity across teams.",
+      "marking_criteria": [
+        { "points": 30, "criterion": "Feedback loop analysis", "details": "Identifies reinforcing/balancing loops (rush requests → instability → more delays) and unintended consequences." },
+        { "points": 30, "criterion": "Governance/tempo mechanisms", "details": "Defines intake policies, classes of service, SLAs/SLEs, cadence for releases, and platform change windows." },
+        { "points": 25, "criterion": "Demand–capacity balancing", "details": "Capacity allocation, queue limits, service catalog, and prioritization rules to prevent thrash." },
+        { "points": 15, "criterion": "Measures & outcomes", "details": "Tracks platform queue length, stability incidents, and app delivery predictability." }
+      ]
+    },
+    {
+      "id": "plain-022",
+      "content": "### Question: Leadership that Enables High Performance (PMBOK® Guide – Seventh Edition)\n\nScenario:\nTeam members fear surfacing problems; retrospectives are quiet; innovation stalls.\n\nQuestion:\nGrounded in principles like respect, collaboration, and adaptability, list three concrete practices to build psychological safety and ownership, and how you’ll verify progress.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Concrete leadership practices", "details": "At least three: blameless postmortems, leaders admit mistakes, explicit working agreements, protected learning time, appreciative inquiry." },
+        { "points": 30, "criterion": "Mechanisms to foster safety & ownership", "details": "Rituals/signals (kudos, rotation of facilitation, decision making with consent) that encourage voice and accountability." },
+        { "points": 20, "criterion": "Verification of progress", "details": "Uses surveys (e.g., safety pulse), participation rates, idea-to-implementation ratio, and trend targets." },
+        { "points": 15, "criterion": "Sustainment & coaching", "details": "Cadence for follow-up, mentoring, and adjusting practices based on feedback." }
+      ]
+    },
+    {
+      "id": "plain-023",
+      "content": "### Question: Distinguishing Ambiguity vs. Variability (PMBOK® Guide – Seventh Edition)\n\nScenario:\nFeasibility of a new tech is unclear (ambiguity), while hardware lead times fluctuate (variability).\n\nQuestion:\nProvide strategies and triggers for each uncertainty type (e.g., discovery prototypes vs. buffers/lead-time management) and explain how you will measure them.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Ambiguity strategies & triggers", "details": "Spikes/prototypes/experiments, knowledge capture; triggers to pivot/persevere; exit criteria." },
+        { "points": 30, "criterion": "Variability strategies & triggers", "details": "Buffers, alternate suppliers, order batching policies, queue management; triggers for reorder/expedite." },
+        { "points": 20, "criterion": "Measurement approach", "details": "Separate metrics (learning rate, hypothesis validated) vs. (lead-time variance, service levels) with thresholds." },
+        { "points": 15, "criterion": "Integration into planning", "details": "How insights adjust forecasts, reserves, and backlog ordering." }
+      ]
+    },
+    {
+      "id": "plain-024",
+      "content": "### Question: Change Enablement, Not Change Blocking (PMBOK® Guide – Seventh Edition)\n\nScenario:\nFrequent scope shifts exhaust the team, yet some changes are valuable.\n\nQuestion:\nDesign a governance path that enables beneficial change: entry criteria, impact assessment, fast-track decisions, and reversibility principles.",
+      "marking_criteria": [
+        { "points": 35, "criterion": "Intake & entry criteria", "details": "Defines what qualifies (value hypothesis, evidence, urgency class) and required information to start assessment." },
+        { "points": 30, "criterion": "Impact assessment & decision paths", "details": "Analyzes value, risk, cost of delay, dependencies; fast-track vs. standard routes with SLAs." },
+        { "points": 20, "criterion": "Reversibility & safety", "details": "Principles like feature flags, pilots, kill switches, and rollback plans to minimize blast radius." },
+        { "points": 15, "criterion": "Post-change validation", "details": "Sets success metrics, review timing, and mechanisms to revert or scale." }
+      ]
+    },
+    {
+      "id": "plain-025",
+      "content": "### Question: Curating a Models/Methods/Artifacts Library (PMBOK® Guide – Seventh Edition)\n\nScenario:\nYour PMO wants a reusable “practice library” that teams can tailor.\n\nQuestion:\nList 3–5 examples each of models, methods, and artifacts you would include, and describe how to link this to a living knowledge base for continuous improvement.",
+      "marking_criteria": [
+        { "points": 30, "criterion": "Coverage of models/methods/artifacts", "details": "Provides 3–5 concrete examples for each category, relevant across project types." },
+        { "points": 25, "criterion": "Findability & tailoring guidance", "details": "Metadata/tags, contexts of use, decision guides, and templates for adaptation." },
+        { "points": 25, "criterion": "Living knowledge base process", "details": "Contribution workflow, review/curation cadence, versioning, and deprecation rules." },
+        { "points": 20, "criterion": "Adoption & feedback loops", "details": "Measures reuse, satisfaction, outcomes; mechanisms for feedback and continuous improvement." }
+      ]
+    }
+  ]
+}
