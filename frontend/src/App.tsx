@@ -2,6 +2,10 @@ import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-d
 import './App.css'
 import StudentJoinPage from './components/StudentJoinPage'
 import TutorDashboardPage from './components/TutorDashboardPage'
+import TutorDashBoard from './components/TutorDashBoard' // new tutordashboard page
+import CreateGamePage from './components/CreateGamePage' // new creategame page
+import GameLobbyPage from './components/GameLobbyPage' // new gamelobyy page
+
 
 function App() {
   return (
@@ -15,6 +19,13 @@ function App() {
 
         {/* Tutor URL (kept secret from students) */}
         <Route path="/tutor" element={<TutorDashboardPage />} />
+
+        {/* Optional: keep the original template accessible */}
+        <Route path="/tutor1" element={<TutorDashBoard />} />
+
+        <Route path="/create-game" element={<CreateGamePage />} />
+
+        <Route path="/game-lobby" element={<GameLobbyPage />} />
       </Routes>
     </Router>    
   )
