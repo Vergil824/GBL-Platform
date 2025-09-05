@@ -19,6 +19,9 @@ class RoundState(enum):
         The round transitions out of this state either after some time has passed or all players submitted a question
     '''
     RESULTS = enum.auto()
+    '''
+        The system 
+    '''
 
 def RoundTransition(self:PMRound, new_state:RoundState):
     '''
@@ -29,6 +32,10 @@ def RoundTransition(self:PMRound, new_state:RoundState):
     # ITS A LITTLE HARD-CODEY
     if old_state == RoundState.READING_TIME and new_state == RoundState.SUBM:
         
+        pload = WebsocketPayload("PM_SUBM", str(self.ANSWERING_TIME))
+        
+        for p in self.existing_players:
+            p.send(pload)
         # Reset the elapsed time
         self.elapsed_time = 0
     elif old_state == RoundState.SUBM and new_state == RoundState.RESULTS:
@@ -66,6 +73,7 @@ class PMRound(Round):
             - The body of this field is a JSON array of the following elements
                 - name: The name of the player that the AI is responding to
                 - body: The contents of the AI-generated response
+        - "PM_ADMIN": Special directive packet that the admin can use to manually control the round 
     '''
     READING_TIME:float
     ANSWERING_TIME:float
@@ -128,3 +136,6 @@ class PMRound(Round):
         # Decode the content's type
         if content.type == "PM_SUBM":
             self.player_responses[sender] = content.body
+            # Send it to the AI and await its response
+        elif content.type == "PM_ADMIN":
+            pass

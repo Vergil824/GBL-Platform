@@ -43,11 +43,17 @@ class FlaskServer:
         def readyz():
             return {"ok": True}
         
+        # The flask app can expose a RESTful API to query the game state such as the game pin, player list
+        
         @self.socketio.on("connect")
         def echo_ws(message):
             t = request.sid
+            # Decode packet
+            decoded = WebsocketPayload.decode(message)
                     
-            print(f"{t} joined ")
+            self.game_obj.accept_connection(t, decoded)
+            
+        #TODO: Add websocket message receive
 
         # Register routes as blueprints
         from app.routes.sessions import bp as sessions_bp
@@ -61,6 +67,10 @@ class FlaskServer:
         self.socketio.init_app(self.app)
         
         self.game_obj = game.Game(self)
+        
+    def recv_from_client(self, sender_id:str, msg:str):
+        decoded = WebsocketPayload.decode(msg)
+        self.game_obj.receive_msg(sender_id, decoded)
         
     def send_to_client(self, client_id:str, msg:WebsocketPayload):
         encoded = msg.encode()

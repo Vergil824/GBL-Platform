@@ -18,6 +18,9 @@ class WebsocketPayload:
             - The body of this payload is a JSON object with the following keys
                 - name: The nickname selected by the player
                 - pin: The room PIN to use
+            - If the HANDSHAKE payload is sent from server to client then the body may either contain
+                - "success" which indicates that the player is in the game "lobby"
+                - "fail" which indicates that the pin was incorrect
         Any reserved type headers are consumed by the Game and not passed down into the GameMode and rounds while any headers the Game
         object doesn't recognise are passed into the GameMode and Round objects
     '''

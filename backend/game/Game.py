@@ -1,4 +1,4 @@
-import queue, threading, enum, time
+import queue, threading, enum, time, json, string, random
 from .Player import Player
 from .Gamemode import GameMode
 from .RoundHandler import RoundHandler
@@ -93,28 +93,54 @@ class Game:
         
         self.parent = parent
         self.handler = RoundHandler(self)
+        # Generate a random pin by creating a 5-digit hexadecimal value
+        pin = ""
+        for i in range(5):
+            index = random.randint(0, len(string.hexdigits) - 1)
+            pin += string.hexdigits[index]
+        self.pin = pin
+        
     
     
-    def accept_connection(self, handshake_payload:str) -> Player:
+    def accept_connection(self, player_id:str, handshake_payload:WebsocketPayload) -> Player:
         '''
             Constructs a Player instance given the handshake payload from an incoming websocket
             Within this payload is the game pin and player name
         '''
+        attr:dict[str, str] = json.loads(handshake_payload.body)
+        if attr.get("pin") == None or attr.get("name") == None:
+            raise Exception(f"malformed handshake packet. Expected JSON encodable object with \"pin\" and \"name\" attributes, got {handshake_payload.body}")
         
-    def receive_msg(self, player_id:str, content:str):
+        reject = False
+        # Reject if the pin doesn't match
+        if attr["pin"] != self.pin:
+            print("Rejected")
+            reject = True
+        
+        # Send a websocket payload back detailling the result of the operation
+        
+        if reject:
+            
+            
+            return None
+        else:
+            ret_val = Player(player_id, self, attr["name"])
+            
+            return ret_val
+        
+    def receive_msg(self, player_id:str, content:WebsocketPayload):
         '''
             Passes data sent from the connection identified by player_id with the payload content
             down into the guts of the game loop. 
-            
-            This handles decoding the JSON into a WebsocketPayload
         '''
         plr = self.players.get(player_id)
-        pload = WebsocketPayload.decode(content)
         # If plr is None and the pload has type HANDSHAKE then this is a fresh connection
-        if plr == None and pload.type == "HANDSHAKE":
-            pass
+        if plr == None and content.type == "HANDSHAKE":
+            res = self.accept_connection(player_id, content)
+            self.players.add(res)
+            return
         
-        self.inbound_data.put((plr, pload))
+        self.inbound_data.put((plr, content))
     
     def send_msg(self, player:Player, content:WebsocketPayload):
         '''
