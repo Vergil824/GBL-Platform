@@ -151,6 +151,13 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     onBanner?.({ text: 'Added a plain question.', tone: 'success' })
   }
 
+  function addManualMcq(question: string, options: string[]) {
+    const manual: McqItem = { id: `manual-${nextId()}`, question, options, answerIndex: 0 } // Default answerIndex to 0 for now
+    usedIds.add(manual.id)
+    setQuestions(prev => [...prev, toSelected('mcq', manual)])
+    onBanner?.({ text: 'Added a multiple choice question.', tone: 'success' })
+  }
+
   function addFromBank(type: QType) {
     if (!banks) return
     let chosen: any | null = null
@@ -264,5 +271,6 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     buildSessionPayload,
     importFromFile,
     exportCurrent,
+    addManualMcq, // Expose new function
   }
 }
