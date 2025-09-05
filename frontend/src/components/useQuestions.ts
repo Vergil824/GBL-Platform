@@ -151,8 +151,8 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     onBanner?.({ text: 'Added a plain question.', tone: 'success' })
   }
 
-  function addManualMcq(question: string, options: string[]) {
-    const manual: McqItem = { id: `manual-${nextId()}`, question, options, answerIndex: 0 } // Default answerIndex to 0 for now
+  function addManualMcq(question: string, options: string[], answerIndex: number) {
+    const manual: McqItem = { id: `manual-${nextId()}`, question, options, answerIndex } // Use provided answerIndex
     usedIds.add(manual.id)
     setQuestions(prev => [...prev, toSelected('mcq', manual)])
     onBanner?.({ text: 'Added a multiple choice question.', tone: 'success' })
@@ -188,7 +188,10 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     if (q.type === 'plain') return (q.payload as PlainItem).content
     if (q.type === 'mcq') {
       const p = q.payload as McqItem
-      const opts = p.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`).join('\n')
+      const opts = p.options.map((o, i) => {
+        const prefix = String.fromCharCode(65 + i)
+        return i === p.answerIndex ? `${prefix}. ${o} (Correct)` : `${prefix}. ${o}`
+      }).join('\n')
       return `${p.question}\n\n${opts}`
     }
     if (q.type === 'order') {
@@ -271,6 +274,6 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     buildSessionPayload,
     importFromFile,
     exportCurrent,
-    addManualMcq, // Expose new function
+    addManualMcq,
   }
 }
