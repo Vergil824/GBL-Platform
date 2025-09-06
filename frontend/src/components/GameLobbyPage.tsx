@@ -84,13 +84,15 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
           <div className="flex items-center gap-4">
             <button
               onClick={() => navigate('/tutor')}
-              className="p-2 border-2 border-black bg-gray-200 text-black font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md"
+              className="p-2 border-2 border-black bg-gray-200 text-black font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] 
+              hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md"
             >
               Dashboard
             </button>
             <button
               onClick={handleLogout}
-              className="p-2 border-2 border-black bg-red-500 text-white font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md"
+              className="p-2 border-2 border-black bg-red-500 text-white font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] 
+              hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md"
             >
               Logout
             </button>
@@ -128,7 +130,10 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
         <div className="mt-12 flex justify-center">
           <button
             //disabled
-            className="w-full max-w-sm p-4 border-2 border-black bg-lime-400 text-black font-bold uppercase text-xl transition-all shadow-[4px_4px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"
+            className="w-full max-w-sm p-4 border-2 border-black bg-lime-400 text-black font-bold uppercase text-xl 
+            transition-all shadow-[4px_4px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 
+            active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 disabled:shadow-none disabled:cursor-not-allowed 
+            disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"
             title="Not implemented yet"
           >
             Start Game

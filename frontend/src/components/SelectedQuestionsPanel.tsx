@@ -51,9 +51,9 @@ export default function SelectedQuestionsPanel({
   }
 
   return (
-    <section className="bg-gray-50 border rounded-3xl p-6">
+    <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
       <div className="flex items-center justify-between mb-4">
-        <div className="text-center text-base font-semibold text-gray-800">
+        <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest">
           Selected Questions
         </div>
 
@@ -68,14 +68,16 @@ export default function SelectedQuestionsPanel({
           />
           <button
             onClick={triggerImport}
-            className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-blue-700 text-white bg-blue-600"
+            className="font-bold border-2 border-black px-4 py-2 bg-sky-300 t-bold uppercase text-sm transition-all shadow-[4px_4px_0px_#000] 
+            hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
             title="Import questions from a JSON file"
           >
             Import
           </button>
           <button
             onClick={onExport}
-            className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-green-700 text-white bg-green-600"
+            className="font-bold border-2 border-black px-4 py-2 bg-sky-300 t-bold uppercase text-sm transition-all shadow-[4px_4px_0px_#000] 
+            hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
             title="Export current questions as JSON"
           >
             Export
@@ -90,9 +92,10 @@ export default function SelectedQuestionsPanel({
       ) : (
         <ul className="space-y-4 max-h-[70vh] overflow-auto pr-1">
           {questions.map((q, idx) => (
-            <li key={q.id} className="rounded-2xl border bg-white px-5 py-4 shadow-sm">
+            <li key={q.id} className="flex flex-col items-start gap-4 p-3 border-2 border-black bg-sky-200 transition-all shadow-[4px_4px_0px_#000] 
+            rounded-md">
+              <div className="flex items-start justify-between w-full">
               {/* Header row */}
-              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-gray-900">
                     {`Question ${idx + 1}`}
@@ -106,14 +109,15 @@ export default function SelectedQuestionsPanel({
                     onClick={() => setExpanded(s => ({ ...s, [q.id]: !s[q.id] }))}
                     className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-gray-500 text-white bg-gray-400"
                   >
-                    {expanded[q.id] ? 'Collapse' : 'Show full'}
+                    {expanded[q.id] ? 'Collapse' : 'Show'}
                   </button>
                   <button
                     onClick={() => onRemove(q.id)}
-                    className="text-xs px-3 py-1 rounded-md border border-red-400 hover:bg-red-600 text-wite bg-red-500"
+                    className="flex-shrink-0 w-8 h-8 border-2 border-black bg-pink-500 text-white font-bold text-lg hover:bg-pink-600 active:bg-pink-700
+                    transition-all rounded-md flex items-center justify-center"
                     title="Delete"
                   >
-                    <TrashIcon className="w-3.5 h-3.5" />
+                    X
                   </button>
                 </div>
               </div>
