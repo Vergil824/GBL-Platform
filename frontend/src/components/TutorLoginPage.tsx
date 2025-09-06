@@ -41,25 +41,25 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
     
     // Simple login placeholder for now
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-            <div className="max-w-md w-full bg-white rounded-lg shadow-md p-8">
+        <div className="min-h-screen bg-blue-100 flex items-center justify-center">
+            <div className="max-w-md w-full bg-white border-2 border-black rounded-lg p-6 shadow-[6px_6px_0px_#000]">
                 {/* Header */}
                 <div className="text-center mb-6">
-                    <h1 className="text-2xl font-bold text-gray-900">Tutor Login</h1>
-                    <p className="text-gray-600">Enter tutor key to access dashboard</p>
+                    <h1 className="font-bold text-gray-900 text-lg">Tutor Login</h1>
+                    <p className="text-gray-600 text-xl">Enter tutor key to access dashboard</p>
                 </div>
             
                 {/* Form */}
                 <form onSubmit={handleSubmitSecretKey} className="space-y-4">
                     <div>
-                        <label htmlFor="secret_key" className="block text-sm font-medium text-gray-700 mb-2">Tutor Key</label>
                         <input
                             type="password"
                             id="secret_key"
                             value={secret_key}
                             onChange={(e) => setKey(e.target.value)}
-                            placeholder="Enter tutor key"
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+                            placeholder="1 2 3 4 5 6"
+                            className="placeholder:text-xl font-bold text-center w-full px-4 py-3 border border-black rounded-lg focus:ring-2 focus:ring-blue-500 
+                            focus:border-transparent text-gray-600"
                             required
                         />
                     </div>
@@ -73,7 +73,8 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
                     <button
                         type='submit'
                         disabled={loading}
-                        className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed font-medium transition-colors"
+                        className="text-black font-bold mt-6 w-full aspect-[8/1] border-4 border-black bg-blue-400 shadow-[8px_8px_0px_#000] rounded-lg flex flex-col items-center justify-center 
+                         text-center h-full transition-all hover:shadow-none group-hover:translate-x-[8px] hover:translate-y-[8px] active:bg-blue-500"
                     >
                         {loading ? 'Authenticating...' : 'Access Dashboard'}
                     </button>
