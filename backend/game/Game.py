@@ -3,7 +3,7 @@ from .Player import Player
 from .Gamemode import GameMode
 from .RoundHandler import RoundHandler
 
-from app import WebsocketPayload
+from app.WebsocketPayload import WebsocketPayload
 
 # Constants
 GAME_LOOP_PERIOD = 1/32 # How long to sleep the game loop thread for each loop
@@ -19,6 +19,9 @@ class PlayerList():
         convenience methods
     '''
     players:list[Player]
+
+    def __init__(self):
+        self.players = []
     
     def __contains__(self, item) -> bool:
         if type(item) == str:
@@ -69,7 +72,7 @@ class Game:
         The game can maintain a "lobby" state by not calling start_game() in which
         the server can ping the list of players
     '''
-    pin:str
+    pin:str|None
     
     _game_active:bool
     
@@ -93,15 +96,32 @@ class Game:
         
         self.parent = parent
         self.handler = RoundHandler(self)
-        # Generate a random pin by creating a 5-digit hexadecimal value
-        pin = ""
-        for i in range(5):
-            index = random.randint(0, len(string.hexdigits) - 1)
-            pin += string.hexdigits[index]
-        self.pin = pin
+
+        self.outbound_data = queue.Queue()
+        self.inbound_data = queue.Queue()
+        self.players = PlayerList()
+
+        self.pin = None # Set only when tutor starts a game session
+    
+
+    def start_session(self, pin:str):
+        # expect a 6-char hexlike pin
+        if not isinstance(pin, str) or len(pin) != 6:
+            raise ValueError("PIN must be 6-character string")
         
+        # Reset lobby playerlist and pin
+        self.players = PlayerList()
+        self.pin = pin
+
+
+    def _broadcast_lobby(self):
+        """Broadcasts the lobby state to all players"""
+
+        names = [p.display_name for p in self.players.players]
+        payload = WebsocketPayload("LOBBY_UPDATE", json.dumps({"players": names}))
+        self.parent.send_to_all(payload)
     
-    
+
     def accept_connection(self, player_id:str, handshake_payload:WebsocketPayload) -> Player:
         '''
             Constructs a Player instance given the handshake payload from an incoming websocket
@@ -118,10 +138,7 @@ class Game:
             reject = True
         
         # Send a websocket payload back detailling the result of the operation
-        
         if reject:
-            
-            
             return None
         else:
             ret_val = Player(player_id, self, attr["name"])
@@ -133,19 +150,78 @@ class Game:
             Passes data sent from the connection identified by player_id with the payload content
             down into the guts of the game loop. 
         '''
+        # Handle the first-time handshake without a Player object yet
+        if content.type == "HANDSHAKE":
+            # No active session
+            if not self.pin:
+                self.parent.send_to_client(player_id, WebsocketPayload("HANDSHAKE", json.dumps({"success": False, "reason": "no_session"})))
+                return
+            
+            try:
+                attr:dict[str, str] = json.loads(content.body)
+            except Exception:
+                err = WebsocketPayload("HANDSHAKE", json.dumps({"success": False, "reason": "bad_payload"}))
+                self.parent.send_to_client(player_id, err)
+                return
+            
+            name = attr.get("name")
+            pin = attr.get("pin")
+            if not name or not pin:
+                err = WebsocketPayload("HANDSHAKE", json.dumps({"success": False, "reason": "missing_fields"}))
+                self.parent.send_to_client(player_id, err)
+                return
+            
+            if pin != self.pin:
+                err = WebsocketPayload("HANDSHAKE", json.dumps({"success": False, "reason": "invalid_pin"}))
+                self.parent.send_to_client(player_id, err)
+                return
+            
+            # Idempotent for same SID
+            existing = self.players.get(player_id)
+            if existing:
+                if existing.display_name == name:
+                    self.parent.send_to_client(player_id, WebsocketPayload("HANDSHAKE", json.dumps({"success": True})))
+            
+                # Rename if not taken by another SID
+                for p in self.players.players:
+                    if p.display_name == name and p.ID != player_id:
+                        self.parent.send_to_client(player_id, WebsocketPayload("HANDSHAKE", json.dumps({"success": False, "reason": "name_taken"})))
+                        return
+                
+                existing.display_name = name
+                self.parent.send_to_client(player_id, WebsocketPayload("HANDSHAKE", json.dumps({"success": True})))
+                self._broadcast_lobby()
+                return
+
+            # New connection path so enforce a unique name
+            for p in self.players.players:
+                if p.display_name == name:
+                    self.parent.send_to_client(player_id, WebsocketPayload("HANDSHAKE", json.dumps({"success": False, "reason": "name_taken"})))
+                    return
+            
+            # Accept and add the player if all checks pass
+            new_player = Player(player_id, self, name)
+            self.players.add(new_player)
+
+            ok = WebsocketPayload("HANDSHAKE", json.dumps({"success": True}))
+            self.parent.send_to_client(player_id, ok)
+
+            # Broadcast lobby update to everyone with the new player list
+            self._broadcast_lobby()
+            return
+        
+        # For non-handshake msg, just route to the game loop if a player exists
         plr = self.players.get(player_id)
-        # If plr is None and the pload has type HANDSHAKE then this is a fresh connection
-        if plr == None and content.type == "HANDSHAKE":
-            res = self.accept_connection(player_id, content)
-            self.players.add(res)
+        if plr is None:
+            # Ignore msgs from non-handshaken clients
             return
         
         self.inbound_data.put((plr, content))
+
     
     def send_msg(self, player:Player, content:WebsocketPayload):
         '''
-            Buffers the given message so that the game thread may send it to the given player
-            whenever its available to
+            Buffers the given message so that the game thread may send it to the given player whenever its available to
         '''
         self.outbound_data.put((player, content))
     
@@ -178,6 +254,7 @@ class Game:
             
             If this game instance already has a loaded gamemode then it will end the existing game mode
         '''
+        pass
         
     def start_game(self):
         '''
@@ -193,5 +270,9 @@ class Game:
             
             self.handler.tick(GAME_LOOP_PERIOD) # Ideally this should be the time elapsed since last time this was called but I'm lazy so this'll do
             
-            time.sleep(GAME_LOOP_PERIOD)            
-            
+            time.sleep(GAME_LOOP_PERIOD)
+
+    def stop_session(self):
+        # Clear active session so no new joins accepted
+        self.players = PlayerList()
+        self.pin = None          
