@@ -51,7 +51,7 @@ export default function SelectedQuestionsPanel({
   }
 
   return (
-    <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex-none flex-col justify-between border-2 border-black rounded-lg">
+    <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between mb-4">
         <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest">
@@ -86,7 +86,7 @@ export default function SelectedQuestionsPanel({
         </div>
       </div>
       {questions.length === 0 ? (
-        <div className="overflow-y-auto flex-none h-72 rounded-xl border border-dashed border-gray-300 items-center justify-center text-gray-400 text-sm">
+        <div className="overflow-y-auto px-20 flex-none h-72 rounded-xl border border-dashed border-gray-300 items-center justify-center text-gray-400 text-sm">
           No questions yet
         </div>
       ) : (
@@ -101,7 +101,7 @@ export default function SelectedQuestionsPanel({
                     <span className="font-bold pt-px mr-2">{`${idx + 1}.  `}</span>
                     <p className="break-words line-clamp-1">{q.content}</p>
                   </div>
-                  <div className="mt-1 text-xs font-medium text-blue-600 tracking-wide">
+                  <div className="text-xs font-bold uppercase text-sky-800 bg-sky-300 px-2 py-0.5 rounded-full self-start mt-2 ml-6 max-w-25">
                     {q.type.toUpperCase()}
                   </div>
                 </div>

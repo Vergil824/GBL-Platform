@@ -41,7 +41,7 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
     
     // Simple login placeholder for now
     return (
-        <div className="min-h-screen bg-blue-100 flex items-center justify-center">
+        <div className="min-h-screen bg-purple-300 flex items-center justify-center">
             <div className="max-w-md w-full bg-white border-2 border-black rounded-lg p-6 shadow-[6px_6px_0px_#000]">
                 {/* Header */}
                 <div className="text-center mb-6">
@@ -59,8 +59,7 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
                             onChange={(e) => setKey(e.target.value)}
                             placeholder="1 2 3 4 5 6"
                             className="border-2 placeholder:text-xl font-bold text-center w-full px-4 py-3 border border-black rounded-lg focus:ring-2 
-                            focus:ring-blue-500 
-                            focus:border-transparent text-gray-600"
+                            focus:ring-blue-500 focus:border-transparent text-gray-600"
                             required
                         />
                     </div>
