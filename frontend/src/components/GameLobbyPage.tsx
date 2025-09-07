@@ -114,7 +114,7 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
       <main className="max-w-7xl mx-auto px-8 pt-8 pb-20">
         <div className="space-y-8">
         <section className="bg-amber-100 border-4 border-black rounded-lg p-6 shadow-[8px_8px_0px_#000]">
-          <div className="text-2xl font-bold text-center mb-6 uppercase tracking-widest"> Players (0/8) </div>
+          <div className="text-2xl font-bold text-center mb-6 uppercase tracking-widest"> Players ({players.length}/8) </div>
           <div className="space-y-2 max-h-[60vh] overflow-y-auto">
             {players.length === 0 ? (
               <div className="text-gray-500">No students connected yet</div>
