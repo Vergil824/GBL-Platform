@@ -58,7 +58,8 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
                             value={secret_key}
                             onChange={(e) => setKey(e.target.value)}
                             placeholder="1 2 3 4 5 6"
-                            className="placeholder:text-xl font-bold text-center w-full px-4 py-3 border border-black rounded-lg focus:ring-2 focus:ring-blue-500 
+                            className="border-2 placeholder:text-xl font-bold text-center w-full px-4 py-3 border border-black rounded-lg focus:ring-2 
+                            focus:ring-blue-500 
                             focus:border-transparent text-gray-600"
                             required
                         />
@@ -73,8 +74,9 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
                     <button
                         type='submit'
                         disabled={loading}
-                        className="text-black font-bold mt-6 w-full aspect-[8/1] border-4 border-black bg-blue-400 shadow-[8px_8px_0px_#000] rounded-lg flex flex-col items-center justify-center 
-                         text-center h-full transition-all hover:shadow-none group-hover:translate-x-[8px] hover:translate-y-[8px] active:bg-blue-500"
+                        className="text-black font-semibold mt-6 w-full aspect-[8/1] border-4 border-black bg-blue-400 shadow-[8px_8px_0px_#000] rounded-lg 
+                        flex flex-col items-center justify-center text-center h-full transition-all hover:shadow-none group-hover:translate-x-[8px] 
+                        hover:translate-y-[8px] active:bg-blue-500"
                     >
                         {loading ? 'Authenticating...' : 'Access Dashboard'}
                     </button>

@@ -122,11 +122,11 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-fuchsia-200">
       {/* Header */}
-      <header className="bg-fuchsia-200 border-b px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-2 bg-white/30 backdrop-blur-sm border-b px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <h1 className="text-sm font-bold uppercase tracking-widest">Create Game</h1>
+          <h1 className="text-sm font-bold font-black uppercase tracking-widest">Create Game</h1>
           <div className="flex items-center gap-4">
             <button
               onClick={() => navigate('/tutor')}
@@ -171,12 +171,12 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
 
           {/* Right: Editor + Add flow + Start Session */}
           <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
-            <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest">
+            <div className="mb-2 text-2xl md:text-3xl font-bold uppercase tracking-widest">
               Question Editor
             </div>
 
             {/* Question Type Selector */}
-            <div className="mb-4">
+            <div className="relative mb-4">
               <label htmlFor="question-type" className="ext-md font-bold uppercase tracking-wider mb-2 text-gray-600">
                 Question Type
               </label>
@@ -187,12 +187,41 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   setSelectedQuestionType(e.target.value as QType)
                   setFreeText('') // Clear free text when changing question type
                 }}
-                className="w-full p-2 mb-3 border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 rounded-md" 
+                className="w-full p-2 mb-3 font-mono border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 
+                focus:ring-orange-500 rounded-md" 
                 // Added text-black
               >
                 <option value="plain">Free Response</option>
                 <option value="mcq">Multiple Choice Question</option>
               </select>
+              {showPicker && (
+                <div className="absolute top-full left-0 mt-2 w-max bg-white border border-gray-200 rounded-md shadow-lg z-10 space-y-1 p-1">
+                  <button
+                    onClick={() => onAddFromBank('plain')}
+                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                  >
+                    plain text
+                  </button>
+                  <button
+                    onClick={() => onAddFromBank('mcq')}
+                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                  >
+                    mcq
+                  </button>
+                  <button
+                    onClick={() => onAddFromBank('order')}
+                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                  >
+                    order
+                  </button>
+                  <button
+                    onClick={() => onAddFromBank('dropdown')}
+                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                  >
+                    dropdown
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Free-text editor */}
@@ -203,7 +232,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   value={freeText}
                   onChange={(e) => setFreeText(e.target.value)}
                   placeholder="Type your question content here..."
-                  className="bg-white w-full h-64 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                  className="font-mono bg-white w-full h-64 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
                   focus:border-transparent"
                 />
               </>
@@ -254,16 +283,18 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                               setCorrectAnswerIndex(prev => prev - 1) // Adjust index if option before it is removed
                             }
                           }}
-                          className="text-red-600 hover:text-red-800"
+                          className="flex-shrink-0 w-8 h-8 border-2 border-black bg-pink-500 text-white font-bold text-lg hover:bg-pink-600 active:bg-pink-700
+                    transition-all rounded-md flex items-center justify-center"
                         >
-                          Remove
+                          X
                         </button>
                       )}
                     </div>
                   ))}
                   <button
                     onClick={() => setMcqOptions([...mcqOptions, ''])}
-                    className="mt-4 inline-flex items-center rounded-xl bg-blue-600 text-white px-5 py-2.5 text-base hover:bg-blue-700"
+                    className="w-4/9 p-3 border-2 border-black bg-white text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
                   >
                     Add Option
                   </button>
@@ -294,7 +325,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                     }
                   }}
                   disabled={selectedQuestionType === 'plain' ? !freeText.trim() : !freeText.trim() || mcqOptions.filter(opt => opt.trim() !== '').length < 2}
-                  className="w-4/9 p-3 border-2 border-black bg-orange-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                  className="w-6/10 p-3 border-2 border-black bg-orange-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                   hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:opacity-50 "
                 >
                   {selectedQuestionType === 'plain' ? 'Add as Free Response' : 'Add as MCQ'}
@@ -304,7 +335,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   <button
                     onClick={() => setShowPicker(true)}
                     disabled={!banks}
-                    className="w-4/9 p-3 border-2 border-black bg-sky-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                    className="flex-1 p-3 border-2 border-black bg-sky-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                     hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
                   >
                     Add from Bank
@@ -312,10 +343,10 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                 ) : (
                   <button
                     onClick={() => setShowPicker(false)}
-                    className="w-4/9 p-3 border-2 border-black bg-sky-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                    className="flex-1 p-3 border-2 border-black bg-sky-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                     hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
                   >
-                    Cancel
+                    Close
                   </button>
                 )}
 
@@ -334,7 +365,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               </div>
 
               {showPicker && (
-                <div className="space-y-3">
+                <div className="absolute top-full left-0 mt-2 w-max bg-white border border-gray-200 rounded-md shadow-lg z-10 space-y-1 p-1">
                   <button
                     onClick={() => onAddFromBank('plain')}
                     className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"

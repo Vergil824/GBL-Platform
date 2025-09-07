@@ -76,9 +76,9 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
   return (
     <div className="min-h-screen bg-sky-400">
       {/* Header */}
-      <header className="bg-white/30 bg-white border-b px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-2 bg-white/30 bg-white border-b px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <h1 className="text-xl md:text-2xl font-bold uppercase tracking-widest">
+          <h1 className="text-black text-xl md:text-2xl font-bold uppercase tracking-widest">
             Game Lobby
           </h1>
           <div className="flex items-center gap-4">
@@ -101,7 +101,7 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
       </header>
 
       {/* PIN */}
-      <div className="mt-6 max-w-xl mx-auto text-center mb-8">
+      <div className="mt-10 max-w-xl mx-auto text-center mb-8">
         <div className="bg-white border-4 border-black rounded-lg p-4 shadow-[8px_8px_0px_#000]">
           <p className="text-xl font-bold uppercase text-gray-600 mb-2">Game Code</p>
           <p className="text-6xl font-mono font-bold tracking-widest text-black">
@@ -127,7 +127,7 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
             )}
           </div>
         </section>
-        <div className="mt-12 flex justify-center">
+        <div className="mt-15 flex justify-center">
           <button
             //disabled
             className="w-full max-w-sm p-4 border-2 border-black bg-lime-400 text-black font-bold uppercase text-xl 

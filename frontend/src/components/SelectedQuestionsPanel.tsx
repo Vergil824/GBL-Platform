@@ -52,6 +52,7 @@ export default function SelectedQuestionsPanel({
 
   return (
     <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between mb-4">
         <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest">
           Selected Questions
@@ -84,21 +85,21 @@ export default function SelectedQuestionsPanel({
           </button>
         </div>
       </div>
-
       {questions.length === 0 ? (
         <div className="h-72 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-gray-400 text-sm">
           No questions yet
         </div>
       ) : (
-        <ul className="space-y-4 max-h-[70vh] overflow-auto pr-1">
+        <ul className="flex flex-col space-y-4 max-h-[70vh] overflow-auto pr-1">
           {questions.map((q, idx) => (
-            <li key={q.id} className="flex flex-col items-start gap-4 p-3 border-2 border-black bg-sky-200 transition-all shadow-[4px_4px_0px_#000] 
+            <li key={q.id} className="flex flex-col gap-4 p-3 border-2 border-black bg-sky-200 transition-all shadow-[4px_4px_0px_#000] 
             rounded-md">
               <div className="flex items-start justify-between w-full">
               {/* Header row */}
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-gray-900">
-                    {`Question ${idx + 1}`}
+                  <div className="flex font-mono text-sm text-gray-900 break-words line-clamp-2">
+                    <span className="font-bold pt-px mr-2">{`${idx + 1}.  `}</span>
+                    <p className="break-words line-clamp-1">{q.content}</p>
                   </div>
                   <div className="mt-1 text-xs font-medium text-blue-600 tracking-wide">
                     {q.type.toUpperCase()}
@@ -107,7 +108,8 @@ export default function SelectedQuestionsPanel({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setExpanded(s => ({ ...s, [q.id]: !s[q.id] }))}
-                    className="text-xs px-3 py-1 rounded-md border border-gray-300 hover:bg-gray-500 text-white bg-gray-400"
+                    className="w-20 h-8 border-2 border-black bg-blue-500 text-white font-bold text-lg hover:bg-blue-600 active:bg-blue-700 transition-all 
+                    rounded-md"
                   >
                     {expanded[q.id] ? 'Collapse' : 'Show'}
                   </button>
@@ -148,6 +150,7 @@ export default function SelectedQuestionsPanel({
           ))}
         </ul>
       )}
+    </div>
     </section>
   )
 }
