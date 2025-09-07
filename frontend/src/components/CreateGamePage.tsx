@@ -122,23 +122,25 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-fuchsia-200">
       {/* Header */}
-      <header className="bg-white border-b px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-2 bg-white/30 backdrop-blur-sm border-b px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">Create Game</h1>
+          <h1 className="text-sm font-bold font-black uppercase tracking-widest">Create Game</h1>
           <div className="flex items-center gap-4">
             <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
-            >
-              Logout
-            </button>
-            <button
               onClick={() => navigate('/tutor')}
-              className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors text-sm"
+              className="p-2 border-2 border-black bg-gray-200 text-black font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] 
+              hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md"
             >
               Dashboard
+            </button>
+            <button
+              onClick={handleLogout}
+              className="p-2 border-2 border-black bg-red-500 text-white font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] 
+              hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md"
+            >
+              Logout
             </button>
           </div>
         </div>
@@ -168,14 +170,14 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
           />
 
           {/* Right: Editor + Add flow + Start Session */}
-          <section className="bg-white border rounded-3xl p-6">
-            <div className="text-center text-base font-semibold text-gray-800 mb-4">
+          <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
+            <div className="mb-2 text-2xl md:text-3xl font-bold uppercase tracking-widest">
               Question Editor
             </div>
 
             {/* Question Type Selector */}
             <div className="mb-4">
-              <label htmlFor="question-type" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="question-type" className="ext-md font-bold uppercase tracking-wider mb-2 text-gray-600">
                 Question Type
               </label>
               <select
@@ -185,7 +187,9 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   setSelectedQuestionType(e.target.value as QType)
                   setFreeText('') // Clear free text when changing question type
                 }}
-                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md bg-gray-100 text-black" // Added text-black
+                className="w-full p-2 mb-3 font-mono border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 
+                focus:ring-orange-500 rounded-md" 
+                // Added text-black
               >
                 <option value="plain">Free Response</option>
                 <option value="mcq">Multiple Choice Question</option>
@@ -195,12 +199,13 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
             {/* Free-text editor */}
             {selectedQuestionType === 'plain' && (
               <>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Content</label>
+                <label className="ext-md font-bold uppercase tracking-wider mb-2 text-gray-600">Content</label>
                 <textarea
                   value={freeText}
                   onChange={(e) => setFreeText(e.target.value)}
-                  placeholder="Type your question content here... (optional - random bank pick does not use this)"
-                  className="w-full h-64 rounded-xl border border-gray-300 px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Type your question content here..."
+                  className="font-mono bg-white w-full h-64 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                  focus:border-transparent"
                 />
               </>
             )}
@@ -212,7 +217,8 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   value={freeText} // Using freeText for the MCQ question for now
                   onChange={(e) => setFreeText(e.target.value)}
                   placeholder="Type your multiple choice question here..."
-                  className="w-full h-32 rounded-xl border border-gray-300 px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mb-4"
+                  className="bg-white w-full h-64 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                  focus:border-transparent"
                 />
                 <label className="block text-sm font-medium text-gray-700 mb-2">Options</label>
                 {/* Placeholder for MCQ options */}
@@ -235,7 +241,8 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                           setMcqOptions(newOptions)
                         }}
                         placeholder={`Option ${index + 1}`}
-                        className="w-full rounded-xl border border-gray-300 px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full rounded-xl border border-gray-300 px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                        focus:border-transparent"
                       />
                       {mcqOptions.length > 2 && (
                         <button
@@ -248,16 +255,18 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                               setCorrectAnswerIndex(prev => prev - 1) // Adjust index if option before it is removed
                             }
                           }}
-                          className="text-red-600 hover:text-red-800"
+                          className="flex-shrink-0 w-8 h-8 border-2 border-black bg-pink-500 text-white font-bold text-lg hover:bg-pink-600 active:bg-pink-700
+                    transition-all rounded-md flex items-center justify-center"
                         >
-                          Remove
+                          X
                         </button>
                       )}
                     </div>
                   ))}
                   <button
                     onClick={() => setMcqOptions([...mcqOptions, ''])}
-                    className="mt-4 inline-flex items-center rounded-xl bg-blue-600 text-white px-5 py-2.5 text-base hover:bg-blue-700"
+                    className="w-4/9 p-3 border-2 border-black bg-white text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
                   >
                     Add Option
                   </button>
@@ -288,65 +297,86 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                     }
                   }}
                   disabled={selectedQuestionType === 'plain' ? !freeText.trim() : !freeText.trim() || mcqOptions.filter(opt => opt.trim() !== '').length < 2}
-                  className="inline-flex items-center rounded-xl bg-blue-600 text-white px-5 py-2.5 text-base hover:bg-blue-700 disabled:opacity-50"
+                  className="w-6/11 p-3 border-2 border-black bg-sky-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                  hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md 
+                  disabled:opacity-50 "
                 >
                   {selectedQuestionType === 'plain' ? 'Add as Free Response' : 'Add as MCQ'}
                 </button>
 
-                {!showPicker ? (
-                  <button
-                    onClick={() => setShowPicker(true)}
-                    disabled={!banks}
-                    className="inline-flex items-center rounded-xl px-5 py-2.5 text-base border border-gray-300 hover:bg-gray-50 disabled:opacity-50 text-neutral-900"
-                  >
-                    Add (from Bank)
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setShowPicker(false)}
-                    className="inline-flex items-center rounded-xl px-5 py-2.5 text-base border border-gray-300 hover:bg-gray-50 text-neutral-900"
-                  >
-                    Cancel
-                  </button>
-                )}
-
-                <button
-                  onClick={startSession}
-                  className="ml-auto inline-flex items-center rounded-xl bg-green-600 text-white px-5 py-2.5 text-base hover:bg-green-700"
-                  title="Navigate to game lobby with current questions"
-                >
-                  Start Session
-                </button>
-              </div>
-
-              {showPicker && (
-                <div className="space-y-3">
+                  <div className="relative">
+                    {showPicker && (
+                <div className="absolute bottom-full left-0 border-2 mb-8 mt-2 w-max bg-white border border-black rounded-md shadow-lg z-10 
+                space-y-1 p-1">
                   <button
                     onClick={() => onAddFromBank('plain')}
-                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                    className="w-full p-2 border-1 border-black bg-orange-400 text-black font-bold uppercase text-base transition-all shadow-[2px_2px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 
+                    active:shadow-none rounded-md flex items-center justify-center gap-3"
                   >
                     plain text
                   </button>
                   <button
                     onClick={() => onAddFromBank('mcq')}
-                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                    className="w-full py-2 px-20 border-1 border-black bg-orange-400 text-black font-bold uppercase text-base transition-all shadow-[2px_2px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 
+                    active:shadow-none rounded-md flex items-center justify-center gap-3"
                   >
                     mcq
                   </button>
                   <button
                     onClick={() => onAddFromBank('order')}
-                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                    className="w-full p-2 border-1 border-black bg-orange-400 text-black font-bold uppercase text-base transition-all shadow-[2px_2px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 
+                    active:shadow-none rounded-md flex items-center justify-center gap-3"
                   >
                     order
                   </button>
                   <button
                     onClick={() => onAddFromBank('dropdown')}
-                    className="w-full text-left px-4 py-3 rounded-xl border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
+                    className="w-full p-2 border-1 border-black bg-orange-400 text-black font-bold uppercase text-base transition-all shadow-[2px_2px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 
+                    active:shadow-none rounded-md flex items-center justify-center gap-3"
                   >
                     dropdown
                   </button>
                 </div>
               )}
+                  </div>
+
+                {!showPicker ? (
+                  <button
+                    onClick={() => setShowPicker(true)}
+                    disabled={!banks}
+                    className="flex-1 p-3 border-2 border-black bg-orange-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
+                  >
+                    Add from Bank ▲
+                  
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowPicker(false)}
+                    className="flex-1 p-3 border-2 border-black bg-gray-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
+                  >
+                    Close Bank ▼
+                  </button>
+                )}
+
+                <button
+                  onClick={startSession}
+                  className="w-full mt-4 p-4 border-2 border-black bg-lime-400 text-black font-bold uppercase text-xl transition-all shadow-[4px_4px_0px_#000] 
+                  hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 
+                  disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"
+                  title="Navigate to game lobby with current questions"
+                >
+                  Start Session
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M5 5l10 5-10 5z" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </section>
         </div>

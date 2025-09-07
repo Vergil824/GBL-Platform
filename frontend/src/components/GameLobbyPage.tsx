@@ -74,44 +74,47 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
   }, [])
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-sky-400">
       {/* Header */}
-      <header className="bg-white border-b px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-2 bg-white/30 bg-white border-b px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">
+          <h1 className="text-black text-xl md:text-2xl font-bold uppercase tracking-widest">
             Game Lobby
           </h1>
           <div className="flex items-center gap-4">
             <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
-            >
-              Logout
-            </button>
-            <button
               onClick={() => navigate('/tutor')}
-              className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors text-sm"
+              className="p-2 border-2 border-black bg-gray-200 text-black font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] 
+              hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md"
             >
               Dashboard
+            </button>
+            <button
+              onClick={handleLogout}
+              className="p-2 border-2 border-black bg-red-500 text-white font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] 
+              hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md"
+            >
+              Logout
             </button>
           </div>
         </div>
       </header>
 
       {/* PIN */}
-      <div className="max-w-7xl mx-auto px-8 mt-10">
-        <div className="inline-flex items-center gap-3 rounded-2xl border-2 border-blue-200 bg-blue-50 px-8 py-4">
-          <span className="font-mono text-4xl font-extrabold tracking-widest text-blue-700">
+      <div className="mt-10 max-w-xl mx-auto text-center mb-8">
+        <div className="bg-white border-4 border-black rounded-lg p-4 shadow-[8px_8px_0px_#000]">
+          <p className="text-xl font-bold uppercase text-gray-600 mb-2">Game Code</p>
+          <p className="text-6xl font-mono font-bold tracking-widest text-black">
             {pin}
-          </span>
+          </p>
         </div>
       </div>
 
       {/* Body: Students connected + Controls */}
       <main className="max-w-7xl mx-auto px-8 pt-8 pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <section className="lg:col-span-2 rounded-3xl border bg-white p-6">
-          <div className="text-xl font-semibold mb-4 text-gray-800"> Connected Students</div>
+        <div className="space-y-8">
+        <section className="bg-amber-100 border-4 border-black rounded-lg p-6 shadow-[8px_8px_0px_#000]">
+          <div className="text-2xl font-bold text-center mb-6 uppercase tracking-widest"> Players ({players.length}/8) </div>
           <div className="space-y-2 max-h-[60vh] overflow-y-auto">
             {players.length === 0 ? (
               <div className="text-gray-500">No students connected yet</div>
@@ -124,16 +127,21 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
             )}
           </div>
         </section>
-        <section className="rounded-3xl border bg-white p-6">
-          <div className="text-xl font-semibold mb-4 text-gray-800">Controls</div>
+        <div className="mt-15 flex justify-center">
           <button
-            disabled
-            className="px-6 py-3 rounded-lg bg-gray-300 text-gray-600 cursor-not-allowed"
+            //disabled
+            className="w-full max-w-sm p-4 border-2 border-black bg-lime-400 text-black font-bold uppercase text-xl 
+            transition-all shadow-[4px_4px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 
+            active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 disabled:shadow-none disabled:cursor-not-allowed 
+            disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"
             title="Not implemented yet"
           >
             Start Game
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                  <path d="M5 5l10 5-10 5z" />
+                                </svg>
           </button>
-        </section>
+        </div>
         </div>
       </main>
     </div>

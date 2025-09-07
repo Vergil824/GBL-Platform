@@ -95,12 +95,12 @@ export default function TutorDashboardPage({onLogout}: TutorDashboardPageProps) 
     }
     
     return (
-        <div className="fixed inset-0 bg-gray-50 overflow-auto">
+        <div className="fixed inset-0 bg-sky-400 overflow-auto"> 
             {/* Header */}
-            <header className="bg-white shadow-sm border-b sticky top-0 z-10">
+            <header className="bg-sky-400 shadow-sm border-b sticky top-0 z-10">
                 <div className="px-6 py-4">
                     <div className="flex justify-between items-center">
-                        <h1 className="text-2xl font-bold text-gray-900">
+                        <h1 className="text-black text-xl md:text-2xl font-bold uppercase tracking-widest">
                             Tutor Dashboard
                         </h1>
                         <div className="flex items-center space-x-4">
