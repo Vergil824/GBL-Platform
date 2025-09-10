@@ -81,6 +81,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     buildSessionPayload,
     importFromFile,
     exportCurrent,
+    reorderSelected, // <-- added
   } = useQuestions({ onBanner: setBanner })
 
   /** Start session with payload (router state) */
@@ -167,6 +168,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
             onImport={importFromFile}
             onExport={exportCurrent}
             getFullText={getFullText}
+            onReorder={reorderSelected}  
           />
 
           {/* Right: Editor + Add flow + Start Session */}
@@ -189,7 +191,6 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                 }}
                 className="w-full p-2 mb-3 font-mono border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 
                 focus:ring-orange-500 rounded-md" 
-                // Added text-black
               >
                 <option value="plain">Free Response</option>
                 <option value="mcq">Multiple Choice Question</option>

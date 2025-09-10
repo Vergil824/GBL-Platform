@@ -184,6 +184,17 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     onBanner?.({ text: 'Removed a question.', tone: 'info' })
   }
 
+  /** New: reorder by moving item from index -> to index */
+  function reorderSelected(from: number, to: number) {
+    setQuestions(prev => {
+      if (from < 0 || to < 0 || from >= prev.length || to >= prev.length) return prev
+      const arr = [...prev]
+      const [moved] = arr.splice(from, 1)
+      arr.splice(to, 0, moved)
+      return arr
+    })
+  }
+
   function getFullText(q: SelectedQuestion): string {
     if (q.type === 'plain') return (q.payload as PlainItem).content
     if (q.type === 'mcq') {
@@ -275,5 +286,6 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     importFromFile,
     exportCurrent,
     addManualMcq,
+    reorderSelected, // <-- export new API
   }
 }
