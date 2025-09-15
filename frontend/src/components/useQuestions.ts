@@ -29,7 +29,9 @@ export type MarkingCriterion = { points: number; criterion: string; details: str
 
 export type PlainItem = {
   id: string
-  content: string
+  title?: string
+  scenario?: string
+  questionText?: string
   marking_criteria?: MarkingCriterion[]
 }
 export type McqItem = { id: string; question: string; options: string[]; answerIndex: number }
@@ -65,6 +67,7 @@ export type Banner = { text: string; tone: 'success' | 'error' | 'info' }
 
 const BASE = `${import.meta.env.BASE_URL}question_bank`
 const MAX_PREVIEW_LEN = 160
+const LOCAL_STORAGE_KEY_QUESTIONS = 'selectedQuestions'
 
 function nextId(): string {
   return Math.random().toString(36).slice(2)
@@ -78,10 +81,35 @@ export function useQuestions(opts?: UseQuestionsOpts) {
   const onBanner = opts?.onBanner
 
   const [banks, setBanks] = useState<Banks | null>(null)
-  const [questions, setQuestions] = useState<SelectedQuestion[]>([])
 
   // keep a set of used source ids to avoid duplicates
   const usedIds = useMemo(() => new Set<string>(), [])
+
+  // Initialize questions from localStorage or an empty array
+  const [questions, setQuestions] = useState<SelectedQuestion[]>(() => {
+    try {
+      const stored = localStorage.getItem(LOCAL_STORAGE_KEY_QUESTIONS)
+      if (stored) {
+        const parsed = JSON.parse(stored) as SelectedQuestion[]
+        // Re-populate usedIds set from stored questions
+        parsed.forEach(q => q.sourceId && usedIds.add(q.sourceId))
+        return parsed
+      }
+    } catch (_e) {
+      console.error('Failed to load questions from localStorage', _e)
+    }
+    return []
+  })
+  
+
+  /** Persist questions to localStorage whenever they change */
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY_QUESTIONS, JSON.stringify(questions))
+    } catch (_e) {
+      console.error('Failed to save questions to localStorage', _e)
+    }
+  }, [questions])
 
   /** Load banks once */
   useEffect(() => {
@@ -109,13 +137,27 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     return pool[Math.floor(Math.random() * pool.length)]
   }
 
-  function toSelected(type: QType, bankItem: any): SelectedQuestion {
+  function toSelected(
+    type: QType,
+    bankItem: PlainItem | McqItem | OrderItem | DropdownItem,
+  ): SelectedQuestion {
     let preview = ''
+    let payload: PlainItem | McqItem | OrderItem | DropdownItem = bankItem as PlainItem | McqItem | OrderItem | DropdownItem
     switch (type) {
-      case 'plain': preview = bankItem.content; break
-      case 'mcq': preview = bankItem.question; break
+      case 'plain': {
+        const normalized: PlainItem = { ...bankItem }
+        if (!Array.isArray(normalized.marking_criteria)) normalized.marking_criteria = []
+        payload = normalized
+        preview = normalized.title || ''
+        break
+      }
+      case 'mcq':
+        preview = (bankItem as McqItem).question
+        break
       case 'order':
-      case 'dropdown': preview = bankItem.instruction; break
+      case 'dropdown':
+        preview = (bankItem as OrderItem | DropdownItem).instruction
+        break
     }
     const short = typeof preview === 'string' && preview.length > MAX_PREVIEW_LEN
       ? preview.slice(0, MAX_PREVIEW_LEN - 3) + '…'
@@ -126,29 +168,44 @@ export function useQuestions(opts?: UseQuestionsOpts) {
       type,
       sourceId: bankItem.id ?? `manual-${nextId()}`,
       content: short,
-      payload: bankItem as PlainItem | McqItem | OrderItem | DropdownItem,
+      payload,
     }
   }
 
-  function toSelectedFromData(type: QType, sourceId: string | undefined, data: any): SelectedQuestion {
+  function toSelectedFromData(
+    type: QType,
+    sourceId: string | undefined,
+    data: PlainItem | McqItem | OrderItem | DropdownItem,
+  ): SelectedQuestion {
     let preview = ''
-    if (type === 'plain') preview = data.content
-    else if (type === 'mcq') preview = data.question
-    else preview = data.instruction
+    if (type === 'plain') {
+      const normalized: PlainItem = { ...(data as PlainItem) }
+      if (!Array.isArray(normalized.marking_criteria)) normalized.marking_criteria = []
+      preview = normalized.title || normalized.questionText || normalized.scenario || ''
+      data = normalized
+    }
+    else if (type === 'mcq') preview = (data as McqItem).question
+    else preview = (data as OrderItem | DropdownItem).instruction
     const short = typeof preview === 'string' && preview.length > MAX_PREVIEW_LEN
       ? preview.slice(0, MAX_PREVIEW_LEN - 3) + '…'
       : preview
-    const sid = sourceId ?? data?.id ?? `imported-${nextId()}`
+    const sid = sourceId ?? (data as PlainItem | McqItem | OrderItem | DropdownItem)?.id ?? `imported-${nextId()}`
     return { id: nextId(), type, sourceId: sid, content: short, payload: data }
   }
 
   /** Public API */
 
-  function addManualPlain(text: string) {
-    const manual: PlainItem = { id: `manual-${nextId()}`, content: text }
+  function addManualPlain(title: string, scenario: string, questionText: string, criteria?: MarkingCriterion[]) {
+    const manual: PlainItem = {
+      id: `manual-${nextId()}`,
+      title: title?.trim() || undefined,
+      scenario: scenario?.trim() || undefined,
+      questionText: questionText?.trim() || undefined,
+      marking_criteria: Array.isArray(criteria) ? criteria : [],
+    }
     usedIds.add(manual.id)
     setQuestions(prev => [...prev, toSelected('plain', manual)])
-    onBanner?.({ text: 'Added a plain question.', tone: 'success' })
+    onBanner?.({ text: 'Added a Free Response question.', tone: 'success' })
   }
 
   function addManualMcq(question: string, options: string[], answerIndex: number) {
@@ -160,7 +217,7 @@ export function useQuestions(opts?: UseQuestionsOpts) {
 
   function addFromBank(type: QType) {
     if (!banks) return
-    let chosen: any | null = null
+    let chosen: PlainItem | McqItem | OrderItem | DropdownItem | null = null
     if (type === 'plain') chosen = pickRandomUnused(banks.plain.items)
     if (type === 'mcq') chosen = pickRandomUnused(banks.mcq.items)
     if (type === 'order') chosen = pickRandomUnused(banks.order.items)
@@ -196,7 +253,13 @@ export function useQuestions(opts?: UseQuestionsOpts) {
   }
 
   function getFullText(q: SelectedQuestion): string {
-    if (q.type === 'plain') return (q.payload as PlainItem).content
+    if (q.type === 'plain') {
+      const p = q.payload as PlainItem
+      const title = p.title || 'Untitled'
+      const scenario = p.scenario || ''
+      const question = p.questionText || ''
+      return [title, scenario, question].filter(Boolean).join('\n\n')
+    }
     if (q.type === 'mcq') {
       const p = q.payload as McqItem
       const opts = p.options.map((o, i) => {
@@ -217,9 +280,10 @@ export function useQuestions(opts?: UseQuestionsOpts) {
   function buildSessionPayload(): SessionPayload {
     return {
       questions: questions.map(q => {
-        const data: any = { ...q.payload }
-        if (q.type === 'plain' && !Array.isArray((data as PlainItem).marking_criteria)) {
-          data.marking_criteria = []
+        const data = { ...(q.payload as PlainItem | McqItem | OrderItem | DropdownItem) } as PlainItem | McqItem | OrderItem | DropdownItem
+        if (q.type === 'plain') {
+          const p = data as PlainItem
+          if (!Array.isArray(p.marking_criteria)) p.marking_criteria = []
         }
         return { type: q.type, sourceId: q.sourceId, data }
       }),
@@ -287,5 +351,23 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     exportCurrent,
     addManualMcq,
     reorderSelected, // <-- export new API
+  }
+}
+
+/**
+ * Map internal type to human-friendly label for UI chips and menus.
+ */
+export function labelForType(type: QType): string {
+  switch (type) {
+    case 'plain':
+      return 'Free Response'
+    case 'mcq':
+      return 'Multiple Choice'
+    case 'order':
+      return 'Ordering'
+    case 'dropdown':
+      return 'Dropdown'
+    default:
+      return type
   }
 }

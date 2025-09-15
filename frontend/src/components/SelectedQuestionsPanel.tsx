@@ -15,7 +15,10 @@
  */
 
 import React, { useRef, useState } from 'react'
-import type { McqItem, SelectedQuestion } from './useQuestions'
+import type { McqItem, PlainItem, SelectedQuestion } from './useQuestions'
+import { labelForType } from './useQuestions'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 
 type Props = {
   questions: SelectedQuestion[]
@@ -196,8 +199,8 @@ export default function SelectedQuestionsPanel({
                           <span className="font-bold pt-px mr-2">{`${idx + 1}.  `}</span>
                           <p className="break-words line-clamp-1">{q.content}</p>
                         </div>
-                        <div className="text-xs font-bold uppercase text-sky-800 bg-sky-300 px-2 py-0.5 rounded-full self-start mt-2 ml-6 max-w-25">
-                          {q.type.toUpperCase()}
+                        <div className="text-xs font-bold uppercase text-sky-800 bg-sky-300 px-2 py-0.5 rounded-full self-start mt-2 ml-6 max-w-32 text-center flex items-center justify-center">
+                          {labelForType(q.type)}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -235,6 +238,49 @@ export default function SelectedQuestionsPanel({
                                 </li>
                               ))}
                             </ul>
+                          </div>
+                        ) : q.type === 'plain' ? (
+                          <div>
+                            <div className="mt-3">
+                                <div className="font-semibold text-gray-800">Title: {(q.payload as PlainItem).title || 'Untitled'}</div>
+                            </div>
+                            {(() => {
+                              const p = q.payload as PlainItem
+                              const rawScenario = p.scenario || ''
+                              const htmlScenario = DOMPurify.sanitize(marked.parse(rawScenario) as string)
+                              return (rawScenario) ? (
+                                <div className="mt-3">
+                                    <div className="font-semibold text-gray-800">Scenario:</div>
+                                    <div className="prose prose-sm max-w-none mt-2" dangerouslySetInnerHTML={{ __html: htmlScenario }} />
+                                </div>
+                              ) : null
+                            })()}
+                            {(() => {
+                              const p = q.payload as PlainItem
+                              const rawQuestionText = p.questionText || ''
+                              const htmlQuestionText = DOMPurify.sanitize(marked.parse(rawQuestionText) as string)
+                              return (rawQuestionText) ? (
+                                <div className="mt-3">
+                                    <div className="font-semibold text-gray-800">Question:</div>
+                                    <div className="prose prose-sm max-w-none mt-2" dangerouslySetInnerHTML={{ __html: htmlQuestionText }} />
+                                </div>
+                              ) : null
+                            })()}
+                            {!!(q.payload as PlainItem).marking_criteria?.length && (
+                              <div className="mt-3">
+                                <div className="font-semibold text-gray-800">Marking Rubric:</div>
+                                <ul className="list-disc ml-5 mt-1 space-y-1">
+                                  {(q.payload as PlainItem).marking_criteria!.map((c, idx) => (
+                                    <li key={idx}>
+                                      <span className="font-medium">[{c.points} pts]</span> {c.criterion}
+                                      {c.details && (
+                                        <div className="text-xs text-gray-600 mt-1">{c.details}</div>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           getFullText(q)

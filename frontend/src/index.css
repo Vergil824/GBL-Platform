@@ -1,9 +1,6 @@
 @import "tailwindcss";
 
-@plugin "tailwindcss-animate";
-@import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -92,7 +89,6 @@ h1 {
   width: 100vw;
   height: 100vh;
 }
-
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -173,3 +169,4 @@ h1 {
     @apply bg-background text-foreground;
   }
 }
+
