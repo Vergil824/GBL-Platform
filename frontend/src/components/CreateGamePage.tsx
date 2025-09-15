@@ -19,14 +19,10 @@
 
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { QuestionTypeCombobox } from './QuestionTypeCombobox'
 import SelectedQuestionsPanel from './SelectedQuestionsPanel'
 import { useQuestions, type Banner, type QType } from './useQuestions'
 
-/** Simple 6-digit PIN generator */
-function genPin(): string {
-  const n = Math.floor(100000 + Math.random() * 900000)
-  return String(n)
-}
 
 /** Compose banner classes by tone */
 function bannerClasses(tone: Banner['tone']) {
@@ -182,24 +178,19 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               <label htmlFor="question-type" className="ext-md font-bold uppercase tracking-wider mb-2 text-gray-600">
                 Question Type
               </label>
-              <select
-                id="question-type"
+              <QuestionTypeCombobox
                 value={selectedQuestionType}
-                onChange={(e) => {
-                  setSelectedQuestionType(e.target.value as QType)
+                onValueChange={(value) => {
+                  setSelectedQuestionType(value as QType)
                   setFreeText('') // Clear free text when changing question type
                 }}
-                className="w-full p-2 mb-3 font-mono border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 
-                focus:ring-orange-500 rounded-md" 
               >
-                <option value="plain">Free Response</option>
-                <option value="mcq">Multiple Choice Question</option>
-              </select>
+              </QuestionTypeCombobox>
             </div>
 
             {/* Free-text editor */}
             {selectedQuestionType === 'plain' && (
-              <>
+              <div className="mt-2">
                 <label className="ext-md font-bold uppercase tracking-wider mb-2 text-gray-600">Content</label>
                 <textarea
                   value={freeText}
@@ -208,7 +199,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   className="font-mono bg-white w-full h-64 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
                   focus:border-transparent"
                 />
-              </>
+              </div>
             )}
 
             {selectedQuestionType === 'mcq' && (

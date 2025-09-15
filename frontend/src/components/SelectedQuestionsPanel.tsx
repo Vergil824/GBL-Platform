@@ -151,11 +151,11 @@ export default function SelectedQuestionsPanel({
         </div>
 
         {questions.length === 0 ? (
-          <div className="overflow-y-auto px-20 flex-none h-72 rounded-xl border border-dashed border-gray-300 items-center justify-center text-gray-400 text-sm">
+          <div className="overflow-y-auto px-20 flex-none h-72 rounded-xl border border-dashed border-gray-500 flex items-center justify-center text-gray-400 text-sm">
             No questions yet
           </div>
         ) : (
-          <ul className="flex flex-col space-y-4 max-h-[70vh] overflow-auto pr-1">
+          <ul className="flex flex-col space-y-4 max-h-[70vh] overflow-auto pr-1 pb-3">
             {questions.map((q, idx) => {
               const isDragging = draggingIndex === idx
               const isOver = overIndex === idx
