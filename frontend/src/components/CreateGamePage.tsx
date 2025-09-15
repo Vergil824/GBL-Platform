@@ -19,14 +19,10 @@
 
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { QuestionTypeCombobox } from './QuestionTypeCombobox'
 import SelectedQuestionsPanel from './SelectedQuestionsPanel'
-import { useQuestions, type Banner, type QType } from './useQuestions'
+import { useQuestions, type Banner, type QType, type MarkingCriterion } from './useQuestions'
 
-/** Simple 6-digit PIN generator */
-function genPin(): string {
-  const n = Math.floor(100000 + Math.random() * 900000)
-  return String(n)
-}
 
 /** Compose banner classes by tone */
 function bannerClasses(tone: Banner['tone']) {
@@ -65,6 +61,12 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [showPicker, setShowPicker] = useState(false)
   const [freeText, setFreeText] = useState('')
+  // Free Response structured fields
+  const [plainTitle, setPlainTitle] = useState('')
+  const [plainScenario, setPlainScenario] = useState('')
+  const [rubric, setRubric] = useState<MarkingCriterion[]>([])
+  // New state for question text in Free Response
+  const [plainQuestionText, setPlainQuestionText] = useState('')
   const [selectedQuestionType, setSelectedQuestionType] = useState<QType>('plain') // New state for selected question type
   const [mcqOptions, setMcqOptions] = useState<string[]>(['', '']) // New state for MCQ options
   const [correctAnswerIndex, setCorrectAnswerIndex] = useState<number>(0) // New state for correct answer index
@@ -81,7 +83,12 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     buildSessionPayload,
     importFromFile,
     exportCurrent,
+    reorderSelected, // <-- added
   } = useQuestions({ onBanner: setBanner })
+
+  // Derived validation for rubric total
+  const rubricTotal = rubric.reduce((sum, c) => sum + (Number(c.points) || 0), 0)
+  const rubricIsValid = rubric.length > 0 && rubricTotal === 100
 
   /** Start session with payload (router state) */
   async function startSession() {
@@ -167,6 +174,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
             onImport={importFromFile}
             onExport={exportCurrent}
             getFullText={getFullText}
+            onReorder={reorderSelected}  
           />
 
           {/* Right: Editor + Add flow + Start Session */}
@@ -180,34 +188,130 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               <label htmlFor="question-type" className="ext-md font-bold uppercase tracking-wider mb-2 text-gray-600">
                 Question Type
               </label>
-              <select
-                id="question-type"
+              <QuestionTypeCombobox
                 value={selectedQuestionType}
-                onChange={(e) => {
-                  setSelectedQuestionType(e.target.value as QType)
+                onValueChange={(value) => {
+                  setSelectedQuestionType(value as QType)
                   setFreeText('') // Clear free text when changing question type
+                  // Reset Free Response fields when switching types
+                  setPlainTitle('')
+                  setPlainScenario('')
+                  setRubric([])
+                  // Reset new Free Response question text field as well
+                  setPlainQuestionText('')
                 }}
-                className="w-full p-2 mb-3 font-mono border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 
-                focus:ring-orange-500 rounded-md" 
-                // Added text-black
               >
-                <option value="plain">Free Response</option>
-                <option value="mcq">Multiple Choice Question</option>
-              </select>
+              </QuestionTypeCombobox>
             </div>
 
-            {/* Free-text editor */}
+            {/* Free Response structured editor */}
             {selectedQuestionType === 'plain' && (
-              <>
-                <label className="ext-md font-bold uppercase tracking-wider mb-2 text-gray-600">Content</label>
-                <textarea
-                  value={freeText}
-                  onChange={(e) => setFreeText(e.target.value)}
-                  placeholder="Type your question content here..."
-                  className="font-mono bg-white w-full h-64 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
-                  focus:border-transparent"
-                />
-              </>
+              <div className="mt-2 space-y-4">
+                <div>
+                  <label className="block text-sm font-bold uppercase tracking-wider mb-1 text-gray-600">Title<span className="text-red-600">*</span></label>
+                  <input
+                    type="text"
+                    value={plainTitle}
+                    onChange={(e) => setPlainTitle(e.target.value)}
+                    placeholder="Enter a concise title..."
+                    className="bg-white w-full rounded-xl border-2 border-black px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                    focus:border-transparent"
+                  />
+                  {!plainTitle.trim() && (
+                    <p className="mt-1 text-xs text-red-600">Title is required.</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-bold uppercase tracking-wider mb-1 text-gray-600">Scenario<span className="text-red-600">*</span></label>
+                  <textarea
+                    value={plainScenario}
+                    onChange={(e) => setPlainScenario(e.target.value)}
+                    placeholder="Provide scenario (Markdown supported)..."
+                    className="font-mono bg-white w-full h-40 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                    focus:border-transparent"
+                  />
+                  {!plainScenario.trim() && (
+                    <p className="mt-1 text-xs text-red-600">Scenario is required.</p>
+                  )}
+                </div>
+                {/* New Question Text editor */}
+                <div>
+                  <label className="block text-sm font-bold uppercase tracking-wider mb-1 text-gray-600">Question Text<span className="text-red-600">*</span></label>
+                  <textarea
+                    value={plainQuestionText}
+                    onChange={(e) => setPlainQuestionText(e.target.value)}
+                    placeholder="Enter the main question text (Markdown supported)..."
+                    className="font-mono bg-white w-full h-40 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                    focus:border-transparent"
+                  />
+                  {!plainQuestionText.trim() && (
+                    <p className="mt-1 text-xs text-red-600">Question Text is required.</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-bold uppercase tracking-wider mb-2 text-gray-600">Marking Rubric<span className="text-red-600">*</span></label>
+                  <div className="space-y-2">
+                    {rubric.length === 0 && (
+                      <p className="text-xs text-gray-500">Add criteria rows so that total points equals 100.</p>
+                    )}
+                    {rubric.map((row, index) => (
+                      <div key={index} className="bg-white p-3 rounded-lg border border-gray-300 space-y-2">
+                        <div className="grid grid-cols-4 gap-2 items-center">
+                          <input
+                            type="text"
+                            value={row.points}
+                            onChange={(e) => {
+                              const value = Number(e.target.value) || 0
+                              const next = [...rubric]
+                              next[index] = { ...next[index], points: value }
+                              setRubric(next)
+                            }}
+                            placeholder="Points"
+                            className="col-span-1 bg-white rounded-md border border-gray-300 px-2 py-1 text-sm"
+                          />
+                          <input
+                            type="text"
+                            value={row.criterion}
+                            onChange={(e) => {
+                              const next = [...rubric]
+                              next[index] = { ...next[index], criterion: e.target.value }
+                              setRubric(next)
+                            }}
+                            placeholder="Criterion"
+                            className="col-span-2 bg-white rounded-md border border-gray-300 px-2 py-1 text-sm"
+                          />
+                          <button
+                            onClick={() => setRubric(rubric.filter((_, i) => i !== index))}
+                            className="col-span-1 w-full border-2 border-black bg-pink-500 text-white font-bold text-sm rounded-md py-1 hover:bg-pink-600"
+                          >Remove</button>
+                        </div>
+                        <textarea
+                          value={row.details}
+                          onChange={(e) => {
+                            const next = [...rubric]
+                            next[index] = { ...next[index], details: e.target.value }
+                            setRubric(next)
+                          }}
+                          placeholder="Details (Markdown supported)"
+                          className="bg-white w-full rounded-md border border-gray-300 px-2 py-1 text-sm"
+                          rows={3}
+                        />
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between">
+                      <button
+                        onClick={() => setRubric([...rubric, { points: 0, criterion: '', details: '' }])}
+                        className="w-40 p-2 border-2 border-black bg-white text-black font-bold uppercase text-sm transition-all shadow-[2px_2px_0px_#000] 
+                        hover:shadow-none hover:translate-y-0.5 hover:translate-x-0.5 active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md"
+                      >Add Criterion</button>
+                      <div className="text-sm font-bold">Total: <span className={rubricTotal === 100 ? 'text-green-700' : 'text-red-700'}>{rubricTotal}</span>/100</div>
+                    </div>
+                    {!rubricIsValid && (
+                      <p className="text-xs text-red-600">Rubric must have at least one criterion and total points must equal 100.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
             )}
 
             {selectedQuestionType === 'mcq' && (
@@ -281,9 +385,15 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   onClick={() => {
                     const text = freeText.trim()
                     if (selectedQuestionType === 'plain') {
-                      if (!text) return
-                      addManualPlain(text)
-                      setFreeText('')
+                      const title = plainTitle.trim()
+                      const scenario = plainScenario.trim()
+                      const questionText = plainQuestionText.trim()
+                      if (!title || !scenario || !questionText || !rubricIsValid) return
+                      addManualPlain(title, scenario, questionText, rubric)
+                      setPlainTitle('')
+                      setPlainScenario('')
+                      setPlainQuestionText('')
+                      setRubric([])
                     } else if (selectedQuestionType === 'mcq') {
                       const validOptions = mcqOptions.filter(opt => opt.trim() !== '')
                       if (!text || validOptions.length < 2) {
@@ -296,7 +406,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                       setCorrectAnswerIndex(0) // Reset correct answer index
                     }
                   }}
-                  disabled={selectedQuestionType === 'plain' ? !freeText.trim() : !freeText.trim() || mcqOptions.filter(opt => opt.trim() !== '').length < 2}
+                  disabled={selectedQuestionType === 'plain' ? (!plainTitle.trim() || !plainScenario.trim() || !plainQuestionText.trim() || !rubricIsValid) : (!freeText.trim() || mcqOptions.filter(opt => opt.trim() !== '').length < 2)}
                   className="w-6/11 p-3 border-2 border-black bg-sky-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                   hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md 
                   disabled:opacity-50 "
@@ -314,7 +424,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                     hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 
                     active:shadow-none rounded-md flex items-center justify-center gap-3"
                   >
-                    plain text
+                    Free Response
                   </button>
                   <button
                     onClick={() => onAddFromBank('mcq')}

@@ -32,11 +32,60 @@ Before you start, ensure you have the following installed
 ## Frontend Setup
 
 ### Technology Stack
-- **React 19** - UI framework
-- **TypeScript** - Type safety
-- **Vite** - Build tool and dev server
+- **React 19** with TypeScript
+- **Vite** for build tooling and development
 - **Tailwind CSS v4** - Styling framework
-- **ESLint** - Code linting
+- **shadcn/ui** for component library (newly added)
+- **React Router Dom** for navigation
+- **Socket.io** for real-time communication
+
+## Installation and Setup
+
+1. **Clone the repository and navigate to frontend directory**
+   ```bash
+   cd frontend
+   ```
+
+2. **Install/Update Dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Verify shadcn/ui configuration**
+   The project uses shadcn/ui components with custom styling. The config includes:
+   - Import alias: `@/` maps to `./src/`
+   - Components location: `src/components/ui`
+   - Utils location: `src/lib/utils.ts`
+
+## Development
+
+1. **Start the development server**
+   ```bash
+   npm run dev
+   ```
+   This will start the Vite dev server on `http://localhost:5173`
+
+2. **Backend Integration**
+   The frontend is configured to proxy API calls to the backend:
+   - API calls: `http://localhost:45231`
+   - Socket.io: `http://localhost:45231`
+
+   Make sure your backend is running on port 45231 for full functionality
+
+## shadcn/ui Components
+
+This project uses shadcn/ui for consistent, accessible UI components. Currently these are the components installed
+- `command` - For combobox funtionality
+- `popover` - For dropdown menus
+- `button` - For interactive buttons if need be
+
+### Adding New shadcn/ui Components
+
+To add additional shadcn/ui components:
+
+```bash
+npx shadcn@latest add [component-name]
+```
 
 ### Available Scripts
 ```bash
@@ -45,6 +94,8 @@ npm run build    # Build for production
 npm run lint     # Run ESLint
 npm run preview  # Preview production build
 ```
+
+
 
 ### Styling with Tailwind CSS v4
 This project uses Tailwind CSS v4 with the Vite plugin:
