@@ -58,7 +58,7 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
                             value={secret_key}
                             onChange={(e) => setKey(e.target.value)}
                             placeholder="1 2 3 4 5 6"
-                            className="border-2 placeholder:text-xl font-bold text-center w-full px-4 py-3 border border-black rounded-lg focus:ring-2 
+                            className="border-2 placeholder:text-xl font-bold text-center w-full px-4 py-3 border-black rounded-lg focus:ring-2 
                             focus:ring-blue-500 focus:border-transparent text-gray-600"
                             required
                         />

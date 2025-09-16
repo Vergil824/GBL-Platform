@@ -20,7 +20,7 @@
  * -----------------------------------------------------------------------------
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react';
 
 /** -------------------- Types & Contracts -------------------- */
 export type QType = 'plain' | 'mcq' | 'order' | 'dropdown'
@@ -253,6 +253,67 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     })
   }
 
+  /** Compute the display preview for a question's payloda */
+  function previewFor(type: QType, data: PlainItem | McqItem | OrderItem | DropdownItem): string {
+    let preview = ''
+    if (type === 'plain') {
+      const p = data as PlainItem
+      preview = p.title || p.questionText || p.scenario || ''
+    } else if (type === 'mcq') {
+      preview = (data as McqItem).question
+    } else {
+      preview = (data as OrderItem | DropdownItem).instruction
+    }
+    return typeof preview === 'string' && preview.length > MAX_PREVIEW_LEN ? preview.slice(0, MAX_PREVIEW_LEN - 3) + '...' : preview
+  }
+
+  /** Update existing free response question */
+  function updatePlain(
+    id: string,
+    title: string,
+    scenario: string,
+    questionText: string,
+    criteria: MarkingCriterion[] = []
+  ) {
+    setQuestions(prev =>
+      prev.map(q => {
+        if (q.id !== id || q.type !== 'plain') return q
+        const updated: PlainItem = {
+          ...(q.payload as PlainItem),
+          title: title?.trim() || undefined,
+          scenario: scenario?.trim() || undefined,
+          questionText: questionText?.trim() || undefined,
+          marking_criteria: Array.isArray(criteria) ? criteria : [],
+        }
+        return { ...q, payload: updated, content: previewFor('plain', updated)}
+      })
+    )
+    onBanner?.({ text: 'Updated Free response question.', tone: 'success'})
+  }
+
+  /** Update MCQ question */
+  function updateMcq(
+    id: string,
+    question: string,
+    options: string[],
+    answerIndex: number
+  ) {
+    const filtered = options.map(o => o.trim()).filter(Boolean)
+    setQuestions(prev => 
+      prev.map(q => {
+        if (q.id !== id || q.type !== 'mcq') return q
+        const updated: McqItem = {
+          ...(q.payload as McqItem),
+          question,
+          options: filtered,
+          answerIndex,
+        }
+        return {...q, payload: updated, content: previewFor('mcq', updated)}
+      })
+    )
+    onBanner?.({ text: 'Updated MCQ question.', tone: 'success'})
+  }
+
   function getFullText(q: SelectedQuestion): string {
     if (q.type === 'plain') {
       const p = q.payload as PlainItem
@@ -351,7 +412,9 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     importFromFile,
     exportCurrent,
     addManualMcq,
-    reorderSelected, // <-- export new API
+    reorderSelected,
+    updatePlain,
+    updateMcq,
   }
 }
 

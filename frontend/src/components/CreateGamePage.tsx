@@ -21,7 +21,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { QuestionTypeCombobox } from './QuestionTypeCombobox'
 import SelectedQuestionsPanel from './SelectedQuestionsPanel'
-import { useQuestions, type Banner, type QType, type MarkingCriterion } from './useQuestions'
+import { useQuestions, type Banner, type MarkingCriterion, type McqItem, type PlainItem, type QType, type SelectedQuestion } from './useQuestions'
 
 
 /** Compose banner classes by tone */
@@ -70,6 +70,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const [selectedQuestionType, setSelectedQuestionType] = useState<QType>('plain') // New state for selected question type
   const [mcqOptions, setMcqOptions] = useState<string[]>(['', '']) // New state for MCQ options
   const [correctAnswerIndex, setCorrectAnswerIndex] = useState<number>(0) // New state for correct answer index
+  const [editingId, setEditingId] = useState<string | null>(null)
 
   /** Hook with all question logic; show errors/success via onBanner */
   const {
@@ -84,6 +85,8 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     importFromFile,
     exportCurrent,
     reorderSelected, // <-- added
+    updatePlain,
+    updateMcq,
   } = useQuestions({ onBanner: setBanner })
 
   // Derived validation for rubric total
@@ -128,12 +131,42 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     setShowPicker(false)
   }
 
+  function startEditing(q: SelectedQuestion) {
+    setShowPicker(false)
+    setExpanded(s => ({ ...s, [q.id]: true}))
+    setSelectedQuestionType(q.type)
+    if (q.type === 'plain') {
+      const p = q.payload as PlainItem
+      setPlainTitle(p.title || '')
+      setPlainScenario(p.scenario || '')
+      setPlainQuestionText(p.questionText || '')
+      setRubric(Array.isArray(p.marking_criteria) ? p.marking_criteria : [])
+    } else if (q.type === 'mcq') {
+      const p = q.payload as McqItem
+      setFreeText(p.question || '')
+      setMcqOptions(p.options?.length ? p.options : ['', ''])
+      setCorrectAnswerIndex(typeof p.answerIndex === 'number' ? p.answerIndex : 0)
+    }
+    setEditingId(q.id)
+  }
+
+  function cancelEditing() {
+    setEditingId(null)
+    setPlainTitle('')
+    setPlainScenario('')
+    setPlainQuestionText('')
+    setRubric([])
+    setFreeText('')
+    setMcqOptions(['', ''])
+    setCorrectAnswerIndex(0)
+  }
+
   return (
     <div className="min-h-screen bg-fuchsia-200">
       {/* Header */}
-      <header className="border-b-2 bg-white/30 backdrop-blur-sm border-b px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-2 bg-white/30 backdrop-blur-sm px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <h1 className="text-sm font-bold font-black uppercase tracking-widest">Create Game</h1>
+          <h1 className="text-sm font-bold uppercase tracking-widest">Create Game</h1>
           <div className="flex items-center gap-4">
             <button
               onClick={() => navigate('/tutor')}
@@ -174,7 +207,9 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
             onImport={importFromFile}
             onExport={exportCurrent}
             getFullText={getFullText}
-            onReorder={reorderSelected}  
+            onReorder={reorderSelected}
+            onEdit={startEditing}
+            editingId={editingId}  
           />
 
           {/* Right: Editor + Add flow + Start Session */}
@@ -191,6 +226,10 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               <QuestionTypeCombobox
                 value={selectedQuestionType}
                 onValueChange={(value) => {
+                  if (editingId) {
+                    setBanner({text: 'Cannot change type while editing. Cancel edit to change type.', tone: 'info'})
+                    return
+                  }
                   setSelectedQuestionType(value as QType)
                   setFreeText('') // Clear free text when changing question type
                   // Reset Free Response fields when switching types
@@ -383,24 +422,34 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={() => {
-                    const text = freeText.trim()
                     if (selectedQuestionType === 'plain') {
                       const title = plainTitle.trim()
                       const scenario = plainScenario.trim()
                       const questionText = plainQuestionText.trim()
                       if (!title || !scenario || !questionText || !rubricIsValid) return
-                      addManualPlain(title, scenario, questionText, rubric)
+                      if (editingId) {
+                        updatePlain(editingId, title, scenario, questionText, rubric)
+                        setEditingId(null)
+                      } else {
+                        addManualPlain(title, scenario, questionText, rubric)
+                      }
                       setPlainTitle('')
                       setPlainScenario('')
                       setPlainQuestionText('')
                       setRubric([])
                     } else if (selectedQuestionType === 'mcq') {
+                      const text = freeText.trim()
                       const validOptions = mcqOptions.filter(opt => opt.trim() !== '')
                       if (!text || validOptions.length < 2) {
                         setBanner({ text: 'MCQ needs a question and at least two options.', tone: 'error' })
                         return
                       }
-                      addManualMcq(text, validOptions, correctAnswerIndex)
+                      if (editingId) {
+                        updateMcq(editingId, text, validOptions, correctAnswerIndex)
+                        setEditingId(null)
+                      } else {
+                        addManualMcq(text, validOptions, correctAnswerIndex)
+                      }
                       setFreeText('')
                       setMcqOptions(['', '']) // Reset MCQ options
                       setCorrectAnswerIndex(0) // Reset correct answer index
@@ -411,12 +460,20 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md 
                   disabled:opacity-50 "
                 >
-                  {selectedQuestionType === 'plain' ? 'Add as Free Response' : 'Add as MCQ'}
+                  {editingId ? 'Save Changes' : (selectedQuestionType === 'plain' ? 'Add as Free Response' : 'Add as MCQ')}
                 </button>
-
+                {editingId && (
+                  <button
+                    onClick={cancelEditing}
+                    className="w-36 p-3 border-2 border-black bg-gray-300 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
                   <div className="relative">
                     {showPicker && (
-                <div className="absolute bottom-full left-0 border-2 mb-8 mt-2 w-max bg-white border border-black rounded-md shadow-lg z-10 
+                <div className="absolute bottom-full left-0 border-2 mb-8 mt-2 w-max bg-white border-black rounded-md shadow-lg z-10 
                 space-y-1 p-1">
                   <button
                     onClick={() => onAddFromBank('plain')}
@@ -457,12 +514,11 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                 {!showPicker ? (
                   <button
                     onClick={() => setShowPicker(true)}
-                    disabled={!banks}
+                    disabled={!banks || !!editingId}
                     className="flex-1 p-3 border-2 border-black bg-orange-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                     hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
                   >
                     Add from Bank ▲
-                  
                   </button>
                 ) : (
                   <button
