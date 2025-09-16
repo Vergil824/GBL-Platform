@@ -1,16 +1,16 @@
 import { Button } from "@/components/ui/button"
 import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
 } from "@/components/ui/command"
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { Check, ChevronsUpDown } from "lucide-react"
@@ -36,7 +36,7 @@ export function QuestionTypeCombobox({ value, onValueChange }: QuestionTypeCombo
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="w-full p-2 font-mono border-2 border-black bg-white hover:bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 rounded-md justify-between text-left font-normal h-auto data-[state=open]:border-orange-500"
+            className="w-full p-2 font-mono border-2 border-black bg-white hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 rounded-md justify-between text-left font-normal h-auto data-[state=open]:border-orange-500"
           >
             {value
               ? questionTypes.find((type) => type.value === value)?.label
@@ -48,7 +48,7 @@ export function QuestionTypeCombobox({ value, onValueChange }: QuestionTypeCombo
           </Button>
         </PopoverTrigger>
         <PopoverContent 
-          className="w-[var(--radix-popover-trigger-width)] p-0 border-2 border-black bg-white rounded-md shadow-[4px_4px_0px_#000] animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+          className="w-[var(--radix-popover-trigger-width)] p-0 border-2 border-black bg-white rounded-md shadow-[4px_4px_0px_#000]"
           align="start"
           side="bottom"
           sideOffset={2}
@@ -71,7 +71,7 @@ export function QuestionTypeCombobox({ value, onValueChange }: QuestionTypeCombo
                       onValueChange(currentValue === value ? "" : currentValue)
                       setOpen(false)
                     }}
-                    className="font-mono hover:bg-orange-100 focus:bg-orange-100 data-[selected]:bg-orange-100 cursor-pointer transition-colors duration-150 text-sm"
+                    className="font-mono cursor-pointer transition-colors duration-150 text-sm hover:bg-orange-100 focus:bg-orange-100 data-[highlighted]:bg-orange-100 data-[selected=true]:bg-orange-100 data-[selected=true]:text-gray-900"
                   >
                     <Check
                       className={cn(

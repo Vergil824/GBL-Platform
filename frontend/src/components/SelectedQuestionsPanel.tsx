@@ -14,11 +14,11 @@
  * -----------------------------------------------------------------------------
  */
 
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
 import React, { useRef, useState } from 'react'
 import type { McqItem, PlainItem, SelectedQuestion } from './useQuestions'
 import { labelForType } from './useQuestions'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
 
 type Props = {
   questions: SelectedQuestion[]
@@ -30,6 +30,8 @@ type Props = {
   getFullText: (q: SelectedQuestion) => string
   /** Reorder handler (from index -> to index) */
   onReorder: (from: number, to: number) => void
+  onEdit: (q: SelectedQuestion) => void
+  editingId: string | null
 }
 
 export default function SelectedQuestionsPanel({
@@ -41,6 +43,8 @@ export default function SelectedQuestionsPanel({
   onExport,
   getFullText,
   onReorder,
+  onEdit,
+  editingId,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -212,6 +216,13 @@ export default function SelectedQuestionsPanel({
                           {expanded[q.id] ? 'Collapse' : 'Show'}
                         </button>
                         <button
+                          onClick={() => onEdit(q)}
+                          className="w-16 h-8 border-2 border-black bg-yellow-400 text-black font-bold text-lg hover:bg-yellow-500 active:bg-yellow-600 transition-all rounded-md"
+                          title="Edit"
+                        >
+                          Edit
+                        </button>
+                        <button
                           onClick={() => onRemove(q.id)}
                           className="flex-shrink-0 w-8 h-8 border-2 border-black bg-pink-500 text-white font-bold text-lg hover:bg-pink-600 active:bg-pink-700
                           transition-all rounded-md flex items-center justify-center"
@@ -292,6 +303,11 @@ export default function SelectedQuestionsPanel({
                     {isDragging && (
                       <div className="self-start mt-1 text-[10px] font-bold uppercase bg-blue-500 text-white px-2 py-0.5 rounded">
                         dragging…
+                      </div>
+                    )}
+                    {editingId === q.id && (
+                      <div className="self-start mt-1 text-[10px] font-bld uppercase bg-yellow-400 text-black px-2 py-0.5 rounded">
+                        editing...
                       </div>
                     )}
                   </li>
