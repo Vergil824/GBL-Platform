@@ -113,7 +113,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
         throw new Error("Failed to start session")
       }
       navigate('/game-lobby', { state: { pin, sessionPayload } })
-    } catch (e) {
+    } catch {
       setBanner({ text: 'Failed to start session. Try again.', tone: 'error' })
     }
   }
@@ -476,9 +476,10 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
 
                 <button
                   onClick={startSession}
-                  className="w-full mt-4 p-4 border-2 border-black bg-lime-400 text-black font-bold uppercase text-xl transition-all shadow-[4px_4px_0px_#000] 
+                  disabled={questions.length === 0} // Disable if no questions are selected
+                  className="w-full mt-4 p-3 border-2 border-black bg-emerald-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                   hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 
-                  disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"
+                  disabled:shadow-[4px_4px_0px_#000] disabled:hover:shadow-[4px_4px_0px_#000] disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"
                   title="Navigate to game lobby with current questions"
                 >
                   Start Session
