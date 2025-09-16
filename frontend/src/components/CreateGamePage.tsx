@@ -21,7 +21,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { QuestionTypeCombobox } from './QuestionTypeCombobox'
 import SelectedQuestionsPanel from './SelectedQuestionsPanel'
-import { useQuestions, type Banner, type QType, type MarkingCriterion } from './useQuestions'
+import { useQuestions, type Banner, type MarkingCriterion, type McqItem, type PlainItem, type QType, type SelectedQuestion } from './useQuestions'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 
 
@@ -72,12 +72,30 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const [selectedQuestionType, setSelectedQuestionType] = useState<QType>('plain') // New state for selected question type
   const [mcqOptions, setMcqOptions] = useState<string[]>(['', '']) // New state for MCQ options
   const [correctAnswerIndex, setCorrectAnswerIndex] = useState<number>(0) // New state for correct answer index
+  const [editingId, setEditingId] = useState<string | null>(null)
   // AI dialog states
   const [aiRequirements, setAiRequirements] = useState('')
   const [aiDifficulty, setAiDifficulty] = useState<'easy' | 'medium' | 'hard' | ''>('')
   const [aiOptionsCount, setAiOptionsCount] = useState<number>(4)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
+  const [aiElapsedMs, setAiElapsedMs] = useState(0)
+
+  useEffect(() => {
+    if (!aiLoading) {
+      setAiElapsedMs(0)
+      return
+    }
+
+    const startedAt = Date.now()
+    setAiElapsedMs(0)
+
+    const interval = setInterval(() => {
+      setAiElapsedMs(Date.now() - startedAt)
+    }, 100)
+
+    return () => clearInterval(interval)
+  }, [aiLoading])
 
   /** Hook with all question logic; show errors/success via onBanner */
   const {
@@ -92,11 +110,14 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     importFromFile,
     exportCurrent,
     reorderSelected, // <-- added
+    updatePlain,
+    updateMcq,
   } = useQuestions({ onBanner: setBanner })
 
   // Derived validation for rubric total
   const rubricTotal = rubric.reduce((sum, c) => sum + (Number(c.points) || 0), 0)
   const rubricIsValid = rubric.length > 0 && rubricTotal === 100
+  const aiElapsedSeconds = (aiElapsedMs / 1000).toFixed(1)
 
   /** Start session with payload (router state) */
   async function startSession() {
@@ -121,7 +142,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
         throw new Error("Failed to start session")
       }
       navigate('/game-lobby', { state: { pin, sessionPayload } })
-    } catch (e) {
+    } catch {
       setBanner({ text: 'Failed to start session. Try again.', tone: 'error' })
     }
   }
@@ -134,6 +155,36 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     }
     addFromBank(type)
     setShowPicker(false)
+  }
+
+  function startEditing(q: SelectedQuestion) {
+    setShowPicker(false)
+    setExpanded(s => ({ ...s, [q.id]: true}))
+    setSelectedQuestionType(q.type)
+    if (q.type === 'plain') {
+      const p = q.payload as PlainItem
+      setPlainTitle(p.title || '')
+      setPlainScenario(p.scenario || '')
+      setPlainQuestionText(p.questionText || '')
+      setRubric(Array.isArray(p.marking_criteria) ? p.marking_criteria : [])
+    } else if (q.type === 'mcq') {
+      const p = q.payload as McqItem
+      setFreeText(p.question || '')
+      setMcqOptions(p.options?.length ? p.options : ['', ''])
+      setCorrectAnswerIndex(typeof p.answerIndex === 'number' ? p.answerIndex : 0)
+    }
+    setEditingId(q.id)
+  }
+
+  function cancelEditing() {
+    setEditingId(null)
+    setPlainTitle('')
+    setPlainScenario('')
+    setPlainQuestionText('')
+    setRubric([])
+    setFreeText('')
+    setMcqOptions(['', ''])
+    setCorrectAnswerIndex(0)
   }
 
   async function generateWithAI() {
@@ -227,9 +278,9 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   return (
     <div className="min-h-screen bg-fuchsia-200">
       {/* Header */}
-      <header className="border-b-2 bg-white/30 backdrop-blur-sm border-b px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-2 bg-white/30 backdrop-blur-sm px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <h1 className="text-sm font-bold font-black uppercase tracking-widest">Create Game</h1>
+          <h1 className="text-sm font-bold uppercase tracking-widest">Create Game</h1>
           <div className="flex items-center gap-4">
             <button
               onClick={() => navigate('/tutor')}
@@ -270,13 +321,23 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
             onImport={importFromFile}
             onExport={exportCurrent}
             getFullText={getFullText}
-            onReorder={reorderSelected}  
+            onReorder={reorderSelected}
+            onEdit={startEditing}
+            editingId={editingId}  
           />
 
-          {/* Right: Editor + Add flow + Start Session */}
+          {/* Editor + Add flow + Start Session */}
           <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
-            <div className="mb-2 text-2xl md:text-3xl font-bold uppercase tracking-widest">
-              Question Editor
+            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest">
+                Question Editor
+              </div>
+              <button
+                onClick={() => setShowAIDialog(true)}
+                className="self-start md:self-auto px-4 py-2 border-2 border-black bg-purple-400 text-black font-bold uppercase text-sm md:text-base transition-all shadow-[4px_4px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
+              >
+                Generate with AI
+              </button>
             </div>
 
             {/* Question Type Selector */}
@@ -287,6 +348,10 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               <QuestionTypeCombobox
                 value={selectedQuestionType}
                 onValueChange={(value) => {
+                  if (editingId) {
+                    setBanner({text: 'Cannot change type while editing. Cancel edit to change type.', tone: 'info'})
+                    return
+                  }
                   setSelectedQuestionType(value as QType)
                   setFreeText('') // Clear free text when changing question type
                   // Reset Free Response fields when switching types
@@ -479,24 +544,34 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={() => {
-                    const text = freeText.trim()
                     if (selectedQuestionType === 'plain') {
                       const title = plainTitle.trim()
                       const scenario = plainScenario.trim()
                       const questionText = plainQuestionText.trim()
                       if (!title || !scenario || !questionText || !rubricIsValid) return
-                      addManualPlain(title, scenario, questionText, rubric)
+                      if (editingId) {
+                        updatePlain(editingId, title, scenario, questionText, rubric)
+                        setEditingId(null)
+                      } else {
+                        addManualPlain(title, scenario, questionText, rubric)
+                      }
                       setPlainTitle('')
                       setPlainScenario('')
                       setPlainQuestionText('')
                       setRubric([])
                     } else if (selectedQuestionType === 'mcq') {
+                      const text = freeText.trim()
                       const validOptions = mcqOptions.filter(opt => opt.trim() !== '')
                       if (!text || validOptions.length < 2) {
                         setBanner({ text: 'MCQ needs a question and at least two options.', tone: 'error' })
                         return
                       }
-                      addManualMcq(text, validOptions, correctAnswerIndex)
+                      if (editingId) {
+                        updateMcq(editingId, text, validOptions, correctAnswerIndex)
+                        setEditingId(null)
+                      } else {
+                        addManualMcq(text, validOptions, correctAnswerIndex)
+                      }
                       setFreeText('')
                       setMcqOptions(['', '']) // Reset MCQ options
                       setCorrectAnswerIndex(0) // Reset correct answer index
@@ -507,12 +582,20 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md 
                   disabled:opacity-50 "
                 >
-                  {selectedQuestionType === 'plain' ? 'Add as Free Response' : 'Add as MCQ'}
+                  {editingId ? 'Save Changes' : (selectedQuestionType === 'plain' ? 'Add as Free Response' : 'Add as MCQ')}
                 </button>
-
+                {editingId && (
+                  <button
+                    onClick={cancelEditing}
+                    className="w-36 p-3 border-2 border-black bg-gray-300 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
+                    hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
                   <div className="relative">
                     {showPicker && (
-                <div className="absolute bottom-full left-0 border-2 mb-8 mt-2 w-max bg-white border border-black rounded-md shadow-lg z-10 
+                <div className="absolute bottom-full left-0 border-2 mb-8 mt-2 w-max bg-white border-black rounded-md shadow-lg z-10 
                 space-y-1 p-1">
                   <button
                     onClick={() => onAddFromBank('plain')}
@@ -553,12 +636,11 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                 {!showPicker ? (
                   <button
                     onClick={() => setShowPicker(true)}
-                    disabled={!banks}
+                    disabled={!banks || !!editingId}
                     className="flex-1 p-3 border-2 border-black bg-orange-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                     hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
                   >
                     Add from Bank ▲
-                  
                   </button>
                 ) : (
                   <button
@@ -570,20 +652,12 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
                   </button>
                 )}
 
-                {/* Generate with AI */}
-                <button
-                  onClick={() => setShowAIDialog(true)}
-                  className="flex-1 p-3 border-2 border-black bg-purple-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
-                  hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
-                >
-                  Generate with AI
-                </button>
-
                 <button
                   onClick={startSession}
-                  className="w-full mt-4 p-4 border-2 border-black bg-lime-400 text-black font-bold uppercase text-xl transition-all shadow-[4px_4px_0px_#000] 
+                  disabled={questions.length === 0} // Disable if no questions are selected
+                  className="w-full mt-4 p-3 border-2 border-black bg-emerald-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                   hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 
-                  disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"
+                  disabled:shadow-[4px_4px_0px_#000] disabled:hover:shadow-[4px_4px_0px_#000] disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"
                   title="Navigate to game lobby with current questions"
                 >
                   Start Session
@@ -655,21 +729,32 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
             )}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="sm:items-center sm:gap-3">
+            {aiLoading && (
+              <div className="sm:mr-auto text-xs font-semibold uppercase tracking-wider text-gray-600">
+                Elapsed: {aiElapsedSeconds}s
+              </div>
+            )}
             <button
               onClick={() => setShowAIDialog(false)}
               disabled={aiLoading}
-              className="p-2 border-2 border-black bg-gray-300 text-black font-bold uppercase text-sm transition-all rounded-md"
+              className="px-4 py-2 border-2 border-black bg-gray-300 text-black font-bold uppercase text-sm transition-all rounded-md"
             >
               Cancel
             </button>
             <button
               onClick={generateWithAI}
               disabled={aiLoading || !aiRequirements.trim()}
-              className="p-2 border-2 border-black bg-lime-400 text-black font-bold uppercase text-sm transition-all shadow-[3px_3px_0px_#000] 
-              hover:shadow-none hover:translate-y-px hover:translate-x-px active:translate-y-px active:translate-x-px active:shadow-none rounded-md disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 border-2 border-black bg-emerald-400 text-black font-bold uppercase text-sm transition-all shadow-[4px_4px_0px_#000] 
+              hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 disabled:shadow-[4px_4px_0px_#000] disabled:hover:shadow-[4px_4px_0px_#000] disabled:translate-y-0 disabled:translate-x-0 disabled:hover:translate-y-0 disabled:hover:translate-x-0"
             >
-              {aiLoading ? 'Generating…' : 'Generate'}
+              {aiLoading && (
+                <span
+                  className="h-4 w-4 rounded-full border-2 border-black border-t-transparent animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{aiLoading ? 'Generating…' : 'Generate'}</span>
             </button>
           </DialogFooter>
         </DialogContent>

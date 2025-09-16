@@ -146,10 +146,22 @@ def get_connected_students():
     })
 
 
-def _build_plain_prompt(requirements: str, difficulty: str | None) -> str:
+def _build_free_response_prompt(requirements: str, difficulty: str | None) -> str:
+    """
+    Builds a structured prompt to generate a Project Management free-response question.
+
+    Args:
+        requirements: Specific topics or concepts the question should cover.
+        difficulty: The desired difficulty level (e.g., 'easy', 'medium', 'hard').
+
+    Returns:
+        A formatted string containing the complete prompt for the AI model.
+    """
+
     level = (difficulty or "").strip().lower()
     return (
-        "You are an expert educational content writer. Generate one Free Response question.\n"
+        "You are an expert in designing scenario-based, free-response questions for project management certification exams. Your sole purpose is to construct a single, high-quality question based on the rules and parameters below.\n"
+        "All elements of the question (scenario, question text, and marking criteria) must be derived strictly from the official concepts and principles within: \"A Guide to the Project Management Body of Knowledge (PMBOK® Guide) – Sixth Edition\", \"A Guide to the Project Management Body of Knowledge (PMBOK® Guide) – Seventh Edition\", or the \"Agile Practice Guide\".\n"
         "Return STRICT JSON only with this exact schema (no markdown, no prose):\n"
         "{\n"
         "  \"title\": string,\n"
@@ -158,17 +170,34 @@ def _build_plain_prompt(requirements: str, difficulty: str | None) -> str:
         "  \"marking_criteria\": [ { \"points\": number, \"criterion\": string, \"details\": string } ]\n"
         "}\n"
         "Rules:\n"
-        "- marking_criteria points must sum to exactly 100. Prefer 3-5 criteria.\n"
         f"- Difficulty hint: {level if level else 'medium'} (use only to guide complexity).\n"
+        "Scenario: Must be realistic, concise, and present a clear problem or decision point relevant to project management.\n"
+        "Question: Must be open-ended, requiring application of knowledge or critical thinking, not just memorization.\n"
+        "Marking Criteria: Must contain 3 to 5 distinct criteria. Each criterion must be measurable and directly address a part of the question. The `points` for all criteria combined MUST sum to exactly 100.\n"
+        
         "Requirements provided by tutor (use as content guidance, DO NOT echo in output):\n"
+        "Constraint Adherence: Any part of the tutor-provided requirements that is not relevant to project management or the specified source texts must be ignored.\n\n"
         f"{requirements}"
     )
 
 
 def _build_mcq_prompt(requirements: str, difficulty: str | None, options_count: int) -> str:
+    """
+    Builds a structured prompt to generate a Project Management MCQ.
+
+    Args:
+        requirements: Specific topics or concepts the question should cover.
+        difficulty: The desired difficulty level (e.g., 'easy', 'medium', 'hard').
+        options_count: The exact number of choices the MCQ should have.
+
+    Returns:
+        A formatted string containing the complete prompt for the AI model.
+    """
+
     level = (difficulty or "").strip().lower()
     return (
-        "You are an expert educational content writer. Generate one Multiple Choice Question.\n"
+        "You are an expert Project Management exam question writer\n"
+        "Your task is to generate a single, high-quality Multiple-Choice Question (MCQ) based on the provided parameters. The question must be derived strictly from the official PMBOK Guide – 6th Edition, PMBOK Guide – 7th Edition, or the Agile Practice Guide.\n"
         "Return STRICT JSON only with this exact schema (no markdown, no prose):\n"
         "{\n"
         "  \"question\": string,\n"
@@ -178,7 +207,13 @@ def _build_mcq_prompt(requirements: str, difficulty: str | None, options_count: 
         f"- options must be exactly {options_count}.\n"
         "- answerIndex must be a valid index in options.\n"
         f"- Difficulty hint: {level if level else 'medium'}.\n"
-        "Requirements provided by tutor (use as content guidance, DO NOT echo in output):\n"
+        "Requirements:\n"
+        "The \"question\" must be clear, concise, and directly test a concept from the source texts\n"
+        "There must be only one correct answer.\n"
+        "Incorrect options (distractors) should be plausible and relevant to the topic but clearly wrong according to the source texts.\n"
+        "The \"options\" array must contain exactly {options_count} strings.\n"
+        "The \"answerIndex\" must be the correct zero-based index for the right answer in the \"options\" array.\n"
+        "Requirements provided by tutor (use as content guidance, DO NOT echo in output; If the tutor provides requirements that are not relevant to Project management or PMBOK Guide 6th, 7th Edition, or the Agile Practice Guide, must be ignored.):\n"
         f"{requirements}"
     )
 
@@ -278,13 +313,17 @@ def _call_genai(prompt: str) -> str:
     cfg = genai_types.GenerateContentConfig(
         temperature=0.7,
         top_p=0.95,
-        max_output_tokens=2048,
+        max_output_tokens=65535,
         safety_settings=[
             genai_types.SafetySetting(category="HARM_CATEGORY_HATE_SPEECH", threshold="OFF"),
             genai_types.SafetySetting(category="HARM_CATEGORY_DANGEROUS_CONTENT", threshold="OFF"),
             genai_types.SafetySetting(category="HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold="OFF"),
             genai_types.SafetySetting(category="HARM_CATEGORY_HARASSMENT", threshold="OFF"),
         ],
+        response_mime_type = "application/json",
+        thinking_config=genai_types.ThinkingConfig(
+            thinking_budget=-1,
+        ),
     )
     contents = [
         genai_types.Content(
@@ -331,7 +370,7 @@ def ai_generate():
 
     try:
         if qtype == "plain":
-            prompt = _build_plain_prompt(requirements, difficulty)
+            prompt = _build_free_response_prompt(requirements, difficulty)
         else:
             prompt = _build_mcq_prompt(requirements, difficulty, options_count)
 

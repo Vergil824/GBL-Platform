@@ -51,7 +51,7 @@ export default function StudentEnterPinPage() {
                     value={pin}
                     onChange={(e) => setPin(e.target.value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 6))}
                     placeholder="6-char HEX (0-9, A-F)"
-                    className="border-2 placeholder:text-xl font-bold text-center w-full px-4 py-3 border border-black rounded-lg focus:ring-2 
+                    className="border-2 placeholder:text-xl font-bold text-center w-full px-4 py-3 border-black rounded-lg focus:ring-2 
                             focus:ring-blue-500 focus:border-transparent text-gray-600"
                     maxLength={6}
                     autoFocus
