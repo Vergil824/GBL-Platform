@@ -76,7 +76,7 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
   return (
     <div className="min-h-screen bg-sky-400">
       {/* Header */}
-      <header className="border-b-2 bg-white/30 bg-white border-b px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-2 bg-white/30 px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <h1 className="text-black text-xl md:text-2xl font-bold uppercase tracking-widest">
             Game Lobby

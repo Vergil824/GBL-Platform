@@ -23,7 +23,7 @@ export default function TutorDashBoard({onLogout}: TutorDashboardPageProps) {
   return (
     <div className="min-h-screen bg-orange-200">
       {/* Header */}
-      <header className="border-b-2 bg-white/30 bg-white border-b px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-2 bg-white/30 px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <h1 className="text-black text-xl md:text-2xl font-bold uppercase tracking-widest">Tutor Dashboard</h1>
