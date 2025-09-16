@@ -82,32 +82,33 @@ export function useQuestions(opts?: UseQuestionsOpts) {
 
   const [banks, setBanks] = useState<Banks | null>(null)
 
-  // keep a set of used source ids to avoid duplicates
-  const usedIds = useMemo(() => new Set<string>(), [])
-
-  // Initialize questions from localStorage or an empty array
+  // Initialize questions from sessionStorage or an empty array
   const [questions, setQuestions] = useState<SelectedQuestion[]>(() => {
     try {
-      const stored = localStorage.getItem(LOCAL_STORAGE_KEY_QUESTIONS)
+      const stored = sessionStorage.getItem(LOCAL_STORAGE_KEY_QUESTIONS)
       if (stored) {
         const parsed = JSON.parse(stored) as SelectedQuestion[]
-        // Re-populate usedIds set from stored questions
-        parsed.forEach(q => q.sourceId && usedIds.add(q.sourceId))
         return parsed
       }
     } catch (_e) {
-      console.error('Failed to load questions from localStorage', _e)
+      console.error('Failed to load questions from sessionStorage', _e)
     }
     return []
   })
-  
 
-  /** Persist questions to localStorage whenever they change */
+  // keep a set of used source ids to avoid duplicates, derived from current questions
+  const usedIds = useMemo(() => {
+    const ids = new Set<string>()
+    questions.forEach(q => q.sourceId && ids.add(q.sourceId))
+    return ids
+  }, [questions])
+
+  /** Persist questions to sessionStorage whenever they change */
   useEffect(() => {
     try {
-      localStorage.setItem(LOCAL_STORAGE_KEY_QUESTIONS, JSON.stringify(questions))
+      sessionStorage.setItem(LOCAL_STORAGE_KEY_QUESTIONS, JSON.stringify(questions))
     } catch (_e) {
-      console.error('Failed to save questions to localStorage', _e)
+      console.error('Failed to save questions to sessionStorage', _e)
     }
   }, [questions])
 
