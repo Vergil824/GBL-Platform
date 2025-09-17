@@ -22,6 +22,7 @@ import { useNavigate } from 'react-router-dom'
 import { QuestionTypeCombobox } from './QuestionTypeCombobox'
 import SelectedQuestionsPanel from './SelectedQuestionsPanel'
 import { useQuestions, type Banner, type MarkingCriterion, type McqItem, type PlainItem, type QType, type SelectedQuestion } from './useQuestions'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 
 
 /** Compose banner classes by tone */
@@ -60,6 +61,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   /** UI local states */
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [showPicker, setShowPicker] = useState(false)
+  const [showAIDialog, setShowAIDialog] = useState(false)
   const [freeText, setFreeText] = useState('')
   // Free Response structured fields
   const [plainTitle, setPlainTitle] = useState('')
@@ -71,7 +73,32 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const [mcqOptions, setMcqOptions] = useState<string[]>(['', '']) // New state for MCQ options
   const [correctAnswerIndex, setCorrectAnswerIndex] = useState<number>(0) // New state for correct answer index
   const [editingId, setEditingId] = useState<string | null>(null)
+
   const [answeringTime, setAnsweringTime] = useState('150'); // default value is 150s
+
+  // AI dialog states
+  const [aiRequirements, setAiRequirements] = useState('')
+  const [aiDifficulty, setAiDifficulty] = useState<'easy' | 'medium' | 'hard' | ''>('')
+  const [aiOptionsCount, setAiOptionsCount] = useState<number>(4)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState<string | null>(null)
+  const [aiElapsedMs, setAiElapsedMs] = useState(0)
+
+  useEffect(() => {
+    if (!aiLoading) {
+      setAiElapsedMs(0)
+      return
+    }
+
+    const startedAt = Date.now()
+    setAiElapsedMs(0)
+
+    const interval = setInterval(() => {
+      setAiElapsedMs(Date.now() - startedAt)
+    }, 100)
+
+    return () => clearInterval(interval)
+  }, [aiLoading])
 
   /** Hook with all question logic; show errors/success via onBanner */
   const {
@@ -93,6 +120,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   // Derived validation for rubric total
   const rubricTotal = rubric.reduce((sum, c) => sum + (Number(c.points) || 0), 0)
   const rubricIsValid = rubric.length > 0 && rubricTotal === 100
+  const aiElapsedSeconds = (aiElapsedMs / 1000).toFixed(1)
 
   /** Start session with payload (router state) */
   async function startSession() {
@@ -162,6 +190,94 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     setCorrectAnswerIndex(0)
   }
 
+  async function generateWithAI() {
+    setAiError(null)
+    if (!aiRequirements.trim()) {
+      setAiError('Requirements is required.')
+      return
+    }
+
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 60000)
+    setAiLoading(true)
+    try {
+      const token = localStorage.getItem('tutor_token') || ''
+      const body: any = {
+        type: selectedQuestionType,
+        requirements: aiRequirements,
+      }
+      if (aiDifficulty) body.difficulty = aiDifficulty
+      if (selectedQuestionType === 'mcq') body.optionsCount = aiOptionsCount
+
+      const res = await fetch('/api/tutor/ai/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` })
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      })
+
+      if (res.status === 401) {
+        setAiError('Unauthorized. Please re-authenticate as tutor.')
+        return
+      }
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setAiError((data as any)?.error || 'Failed to generate with AI.')
+        return
+      }
+
+      const data = await res.json()
+
+      if (selectedQuestionType === 'plain') {
+        const title = (data as any)?.title?.toString?.() || ''
+        const scenario = (data as any)?.scenario?.toString?.() || ''
+        const questionText = (data as any)?.questionText?.toString?.() || ''
+        const criteria = Array.isArray((data as any)?.marking_criteria) ? (data as any).marking_criteria : []
+
+        setPlainTitle(title)
+        setPlainScenario(scenario)
+        setPlainQuestionText(questionText)
+        try {
+          const mapped: MarkingCriterion[] = criteria.map((c: any) => ({
+            points: Number(c?.points ?? 0) || 0,
+            criterion: (c?.criterion ?? '').toString(),
+            details: (c?.details ?? '').toString(),
+          }))
+          setRubric(mapped)
+        } catch {
+          setRubric([])
+        }
+      } else if (selectedQuestionType === 'mcq') {
+        const question = (data as any)?.question?.toString?.() || ''
+        const options = Array.isArray((data as any)?.options) ? (data as any).options.map((o: any) => (o ?? '').toString()) : []
+        const answerIndex = typeof (data as any)?.answerIndex === 'number' ? (data as any).answerIndex : 0
+
+        setFreeText(question)
+        setMcqOptions(options.length >= 2 ? options : ['', ''])
+        setCorrectAnswerIndex(answerIndex >= 0 && answerIndex < options.length ? answerIndex : 0)
+      }
+
+      setShowAIDialog(false)
+      setAiRequirements('')
+      setAiDifficulty('')
+      setAiOptionsCount(4)
+      setBanner({ text: 'AI generated content populated. Review and confirm.', tone: 'success' })
+    } catch (e: any) {
+      if (e?.name === 'AbortError') {
+        setAiError('Request timed out. Please try again.')
+      } else {
+        setAiError('Unexpected error. Please try again.')
+      }
+    } finally {
+      clearTimeout(timeout)
+      setAiLoading(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-fuchsia-200">
       {/* Header */}
@@ -213,10 +329,18 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
             editingId={editingId}  
           />
 
-          {/* Right: Editor + Add flow + Start Session */}
+          {/* Editor + Add flow + Start Session */}
           <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
-            <div className="mb-2 text-2xl md:text-3xl font-bold uppercase tracking-widest">
-              Question Editor
+            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest">
+                Question Editor
+              </div>
+              <button
+                onClick={() => setShowAIDialog(true)}
+                className="self-start md:self-auto px-4 py-2 border-2 border-black bg-purple-400 text-black font-bold uppercase text-sm md:text-base transition-all shadow-[4px_4px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md"
+              >
+                Generate with AI
+              </button>
             </div>
 
             {/* Answer Time Input */}
@@ -573,6 +697,95 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
           </section>
         </div>
       </main>
+      {/* AI Generate Dialog */}
+      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Generate with AI</DialogTitle>
+            <DialogDescription>
+              Provide brief requirements. We will generate a {selectedQuestionType === 'plain' ? 'Free Response' : 'Multiple Choice'} question.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-bold uppercase tracking-wider mb-1 text-gray-600">Your Requirements<span className="text-red-600">*</span></label>
+              <textarea
+                value={aiRequirements}
+                onChange={(e) => setAiRequirements(e.target.value)}
+                placeholder="E.g., Topic, scenario, constraints, skills to assess..."
+                className="font-mono bg-white w-full h-40 rounded-xl border-2 border-black px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                focus:border-transparent"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-bold uppercase tracking-wider mb-1 text-gray-600">Difficulty</label>
+                <select
+                  value={aiDifficulty}
+                  onChange={(e) => setAiDifficulty(e.target.value as any)}
+                  className="bg-white w-full rounded-xl border-2 border-black px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                  focus:border-transparent"
+                >
+                  <option value="">-- Optional --</option>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </div>
+
+              {selectedQuestionType === 'mcq' && (
+                <div>
+                  <label className="block text-sm font-bold uppercase tracking-wider mb-1 text-gray-600">Number of options</label>
+                  <input
+                    type="number"
+                    min={2}
+                    max={6}
+                    value={aiOptionsCount}
+                    onChange={(e) => setAiOptionsCount(Math.max(2, Math.min(6, Number(e.target.value) || 4)))}
+                    className="bg-white w-full rounded-xl border-2 border-black px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 
+                    focus:border-transparent"
+                  />
+                </div>
+              )}
+            </div>
+
+            {aiError && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{aiError}</div>
+            )}
+          </div>
+
+          <DialogFooter className="sm:items-center sm:gap-3">
+            {aiLoading && (
+              <div className="sm:mr-auto text-xs font-semibold uppercase tracking-wider text-gray-600">
+                Elapsed: {aiElapsedSeconds}s
+              </div>
+            )}
+            <button
+              onClick={() => setShowAIDialog(false)}
+              disabled={aiLoading}
+              className="px-4 py-2 border-2 border-black bg-gray-300 text-black font-bold uppercase text-sm transition-all rounded-md"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={generateWithAI}
+              disabled={aiLoading || !aiRequirements.trim()}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 border-2 border-black bg-emerald-400 text-black font-bold uppercase text-sm transition-all shadow-[4px_4px_0px_#000] 
+              hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 disabled:shadow-[4px_4px_0px_#000] disabled:hover:shadow-[4px_4px_0px_#000] disabled:translate-y-0 disabled:translate-x-0 disabled:hover:translate-y-0 disabled:hover:translate-x-0"
+            >
+              {aiLoading && (
+                <span
+                  className="h-4 w-4 rounded-full border-2 border-black border-t-transparent animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{aiLoading ? 'Generating…' : 'Generate'}</span>
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
