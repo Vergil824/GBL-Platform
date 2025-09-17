@@ -1,4 +1,3 @@
-import json
 from flask import Blueprint, jsonify, request, current_app
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import os
@@ -20,6 +19,15 @@ bp = Blueprint("tutor", __name__, url_prefix="/api/tutor")
 TUTOR_KEY = os.getenv("TUTOR_KEY", "test-key")
 SECRET_KEY = os.getenv("SECRET_KEY") # flask secret key
 GOOGLE_CLOUD_API_KEY = os.getenv("GOOGLE_CLOUD_API_KEY") # google cloud api key
+
+_GENAI_CLIENT = None
+
+# Client (initialized immediately at module load, not lazy)
+if genai is not None and GOOGLE_CLOUD_API_KEY:
+    try:
+        _GENAI_CLIENT = genai.Client(vertexai=True, api_key=GOOGLE_CLOUD_API_KEY)
+    except Exception as e:
+        print(f"[TUTOR] WARNING: GenAI client immediate init failed: {type(e).__name__}: {e}")
 
 if not SECRET_KEY:
     raise ValueError("SECRET_KEY must be set.")
@@ -162,7 +170,7 @@ def _build_free_response_prompt(requirements: str, difficulty: str | None) -> st
     return (
         "You are an expert in designing scenario-based, free-response questions for project management certification exams. Your sole purpose is to construct a single, high-quality question based on the rules and parameters below.\n"
         "All elements of the question (scenario, question text, and marking criteria) must be derived strictly from the official concepts and principles within: \"A Guide to the Project Management Body of Knowledge (PMBOK® Guide) – Sixth Edition\", \"A Guide to the Project Management Body of Knowledge (PMBOK® Guide) – Seventh Edition\", or the \"Agile Practice Guide\".\n"
-        "Return STRICT JSON only with this exact schema (no markdown, no prose):\n"
+        "Return ONLY valid JSON, minified if possible. Do NOT include any markdown, commentary, or explanation outside the JSON object. Do NOT echo back the requirements. Only return with this exact schema:\n"
         "{\n"
         "  \"title\": string,\n"
         "  \"scenario\": string,\n"
@@ -198,7 +206,7 @@ def _build_mcq_prompt(requirements: str, difficulty: str | None, options_count: 
     return (
         "You are an expert Project Management exam question writer\n"
         "Your task is to generate a single, high-quality Multiple-Choice Question (MCQ) based on the provided parameters. The question must be derived strictly from the official PMBOK Guide – 6th Edition, PMBOK Guide – 7th Edition, or the Agile Practice Guide.\n"
-        "Return STRICT JSON only with this exact schema (no markdown, no prose):\n"
+        "Return ONLY valid JSON, minified if possible. Do NOT include any markdown, commentary, or explanation outside the JSON object. Do NOT echo back the requirements. Only return with this exact schema:\n"
         "{\n"
         "  \"question\": string,\n"
         "  \"options\": string[],\n"
@@ -307,13 +315,11 @@ def _normalize_mcq(payload: Dict[str, Any], options_count: int) -> Dict[str, Any
 
 
 def _call_genai(prompt: str) -> str:
-    if genai is None:
-        raise RuntimeError("google-genai is not installed")
-    client = genai.Client(vertexai=True, api_key=GOOGLE_CLOUD_API_KEY)
+    """Call Gemini model non-streaming and return aggregated text."""
     cfg = genai_types.GenerateContentConfig(
-        temperature=0.7,
+        temperature=0.2,
         top_p=0.95,
-        max_output_tokens=65535,
+        max_output_tokens=4000,
         safety_settings=[
             genai_types.SafetySetting(category="HARM_CATEGORY_HATE_SPEECH", threshold="OFF"),
             genai_types.SafetySetting(category="HARM_CATEGORY_DANGEROUS_CONTENT", threshold="OFF"),
@@ -322,7 +328,7 @@ def _call_genai(prompt: str) -> str:
         ],
         response_mime_type = "application/json",
         thinking_config=genai_types.ThinkingConfig(
-            thinking_budget=-1,
+            thinking_budget=0, # no thinking --> faster
         ),
     )
     contents = [
@@ -333,7 +339,7 @@ def _call_genai(prompt: str) -> str:
     ]
     # stream and collect
     text_out = []
-    for chunk in client.models.generate_content_stream(
+    for chunk in _GENAI_CLIENT.models.generate_content_stream(
         model="gemini-2.5-flash",
         contents=contents,
         config=cfg,
@@ -369,14 +375,24 @@ def ai_generate():
         return jsonify({"error": "config_error: GOOGLE_CLOUD_API_KEY missing"}), 500
 
     try:
+        # Prompt build timing
+        t_prompt0 = time.time()
         if qtype == "plain":
             prompt = _build_free_response_prompt(requirements, difficulty)
         else:
             prompt = _build_mcq_prompt(requirements, difficulty, options_count)
+        prompt_ms = int((time.time() - t_prompt0) * 1000)
 
+        # Model call timing
+        t_model0 = time.time()
         raw = _call_genai(prompt)
+        model_ms = int((time.time() - t_model0) * 1000)
+
+        # JSON parse timing
+        t_parse0 = time.time()
         json_text = _extract_json_text(raw) or "{}"
         payload = pyjson.loads(json_text)
+        parse_ms = int((time.time() - t_parse0) * 1000)
 
         if qtype == "plain":
             normalized = _normalize_plain(payload)
@@ -384,14 +400,34 @@ def ai_generate():
             normalized = _normalize_mcq(payload, options_count)
 
         latency_ms = int((time.time() - t0) * 1000)
-        current_app.logger.info("[ai.generate] ok request_id=%s type=%s latency_ms=%d", req_id, qtype, latency_ms)
+        current_app.logger.info(
+            "[ai.generate] ok request_id=%s type=%s latency_ms=%d prompt_ms=%d model_ms=%d parse_ms=%d raw_len=%d",
+            req_id,
+            qtype,
+            latency_ms,
+            prompt_ms,
+            model_ms,
+            parse_ms,
+            len(raw or ""),
+        )
         return jsonify(normalized)
 
     except pyjson.JSONDecodeError:
         latency_ms = int((time.time() - t0) * 1000)
-        current_app.logger.warning("[ai.generate] bad_json request_id=%s type=%s latency_ms=%d", req_id, qtype, latency_ms)
+        current_app.logger.warning(
+            "[ai.generate] bad_json request_id=%s type=%s latency_ms=%d",
+            req_id,
+            qtype,
+            latency_ms,
+        )
         return jsonify({"error": "AI returned non-JSON output"}), 500
     except Exception as e:
         latency_ms = int((time.time() - t0) * 1000)
-        current_app.logger.error("[ai.generate] error request_id=%s type=%s latency_ms=%d err=%s", req_id, qtype, latency_ms, type(e).__name__)
+        current_app.logger.error(
+            "[ai.generate] error request_id=%s type=%s latency_ms=%d err=%s",
+            req_id,
+            qtype,
+            latency_ms,
+            type(e).__name__,
+        )
         return jsonify({"error": "ai_error", "code": type(e).__name__}), 500
