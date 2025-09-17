@@ -11,6 +11,8 @@ import StudentEnterNamePage from './components/StudentEnterNamePage';
 import StudentEnterPinPage from './components/StudentEnterPinPage';
 import StudentLobbyPage from './components/StudentLobbyPage';
 
+import LeaderboardPage from './components/LeaderboardPage';
+
 
 function App() {
   const [isTutorAuthenticated, setIsTutorAuthenticated] = useState(false)
@@ -120,6 +122,15 @@ function App() {
           element={
             <ProtectedRoute onLogout={handleTutorLogout}>
               <GameLobbyPage />
+            </ProtectedRoute>
+          }
+        />
+        {/* Maybe remove wrapper to show leaderboard to all, not just tutor */}
+        <Route
+          path="/leaderboard"
+          element={
+            <ProtectedRoute onLogout={handleTutorLogout}> 
+              <LeaderboardPage />
             </ProtectedRoute>
           }
         />
