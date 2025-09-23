@@ -11,8 +11,8 @@ import StudentEnterNamePage from './components/StudentEnterNamePage';
 import StudentEnterPinPage from './components/StudentEnterPinPage';
 import StudentLobbyPage from './components/StudentLobbyPage';
 
-
 function App() {
+
   const [isTutorAuthenticated, setIsTutorAuthenticated] = useState(false)
   const [checkingAuth, setCheckingAuth] = useState(true)
 

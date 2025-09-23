@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { io, Socket } from 'socket.io-client'
+// import { io, Socket } from 'socket.io-client'
+
+import { SocketObject, getSocketObject } from '@/lib/SocketObject'
+import { WebsocketPayload } from '@/lib/WebsocketPayload'
 
 /** Fallback PIN generator */
 function genPin(): string {
@@ -22,7 +25,7 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
   const navigate = useNavigate()
 
   const [players, setPlayers] = useState<string[]>([])
-  const [socket, setSocket] = useState<Socket | null>(null)
+  // const [socket, setSocket] = useState<Socket | null>(null)
   const [serverPin, setServerPin] = useState<string>('')
 
   // Logout handler
@@ -55,21 +58,30 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
       .catch(() => setPlayers([]))
 
     // Socket for the live updates of players joining
-    const s = io('http://localhost:45231', {transports: ['websocket']})
-    s.on('message', (raw) => { // on message from server
+    // const s = io('http://localhost:45231', {transports: ['websocket']})
+    const s = getSocketObject();
+    s.socket.on('message', (raw) => { // on message from server
       try {
-        const payload = JSON.parse(raw)
-        if (payload?.type === 'LOBBY_UPDATE') {
-          const body = JSON.parse(payload.body || '{}')
+        const pload = WebsocketPayload.Parse(raw);
+        if (pload.type === "LOBBY_UPDATE"){
+          const body = JSON.parse(pload.body || '{}')
           if (Array.isArray(body?.players)) {
             setPlayers(body.players)
           }
         }
+
+        // const payload = JSON.parse(raw)
+        // if (payload?.type === 'LOBBY_UPDATE') {
+        //   const body = JSON.parse(payload.body || '{}')
+        //   if (Array.isArray(body?.players)) {
+        //     setPlayers(body.players)
+        //   }
+        // }
       } catch {}
     })
-    setSocket(s)
+    // setSocket(s)
     return () => {
-      s.close()
+      s.Close()
     }
   }, [])
 
