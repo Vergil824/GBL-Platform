@@ -21,7 +21,7 @@ class Round(abc.ABC):
 
         '''
         self.existing_players = participating_players
-        self.active = True
+        self._active = True
         self.handler = handler
         
     def can_dispose(self):

@@ -3,7 +3,6 @@ import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-d
 import './App.css';
 import CreateGamePage from './components/CreateGamePage'; // new creategame page
 import GameLobbyPage from './components/GameLobbyPage'; // new gamelobyy page
-import StudentJoinPage from './components/StudentJoinPage';
 import TutorDashBoard from './components/TutorDashBoard'; // new tutordashboard page
 import TutorLoginPage from './components/TutorLoginPage';
 
