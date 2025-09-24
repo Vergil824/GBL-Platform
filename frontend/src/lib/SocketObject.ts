@@ -1,5 +1,6 @@
 // This serves as a singleton socket for students
 import { io, Socket } from 'socket.io-client'
+import { WebsocketPayload } from './WebsocketPayload'
 
 let private_socket: SocketObject | undefined = undefined
 
@@ -18,6 +19,20 @@ export class SocketObject {
 
     Close(){
         this.socket.close()
+    }
+
+    /**
+     * binds the given listener to the websocket. This wraps over the existing Websocket.on
+     * function by decoding the raw data into a WebsocketPayload before passing it into the
+     * given listener.
+     * @param messageType The message type passed into the websocket
+     * @param listener The listener that's called when the websocket receives data
+     */
+    on(messageType:string, listener: (payload: WebsocketPayload) => void){
+        this.socket.on(messageType, (rawData) => {
+            var decodedPayload = WebsocketPayload.Parse(rawData);
+            listener(decodedPayload);
+        })
     }
 }
 
