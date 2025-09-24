@@ -110,6 +110,7 @@ def start_session():
     """Starts or resets a session with a provided pin"""
     data = request.get_json() or {}
     pin = data.get("pin")
+    answering_time = data.get("answering_time")
     if not pin or not isinstance(pin, str) or len(pin) != 6:
         return jsonify({"error": "PIN must be a 6-character string"}), 400
     
@@ -117,7 +118,7 @@ def start_session():
     if not server:
         return jsonify({"error": "Server not initialised"}), 500
     
-    server.game_obj.start_session(pin)
+    server.game_obj.start_session(pin, answering_time=answering_time)
 
     return jsonify({
         "message": "Session started",
