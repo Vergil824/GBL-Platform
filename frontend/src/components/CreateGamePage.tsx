@@ -73,6 +73,9 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const [mcqOptions, setMcqOptions] = useState<string[]>(['', '']) // New state for MCQ options
   const [correctAnswerIndex, setCorrectAnswerIndex] = useState<number>(0) // New state for correct answer index
   const [editingId, setEditingId] = useState<string | null>(null)
+
+  const [answeringTime, setAnsweringTime] = useState('150'); // default value is 150s
+
   // AI dialog states
   const [aiRequirements, setAiRequirements] = useState('')
   const [aiDifficulty, setAiDifficulty] = useState<'easy' | 'medium' | 'hard' | ''>('')
@@ -136,7 +139,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
           'Content-Type': 'application/json',
           ...(token && { Authorization: `Bearer ${token}` })
         },
-        body: JSON.stringify({pin})
+        body: JSON.stringify({ pin, answering_time: Number(answeringTime)})
       })
       if (!res.ok) {
         throw new Error("Failed to start session")
@@ -338,6 +341,30 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               >
                 Generate with AI
               </button>
+            </div>
+
+            {/* Answer Time Input */}
+            <div className="mb-4">
+              <label htmlFor="answering-time" className="text-md font-bold uppercase tracking-wider mb-2 text-gray-600">
+                Answering Time (seconds)
+              </label>
+              <input
+                type="text"
+                id="answering-time"
+                value={answeringTime}
+                onChange={(e) => {
+                  const value =e.target.value; 
+                  if (/^\d*$/.test(value)) {
+                    if (value.length > 1 && value.startsWith('0')) {
+                      setAnsweringTime(value.substring(1));
+                    }else {
+                      setAnsweringTime(value);
+                    }
+                  }
+                }}
+                placeholder="e.g. 150"   
+                className="bg-white w-full rounded-xl border-2 border-black px-4 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
             </div>
 
             {/* Question Type Selector */}
@@ -654,7 +681,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
 
                 <button
                   onClick={startSession}
-                  disabled={questions.length === 0} // Disable if no questions are selected
+                  disabled={questions.length === 0 || answeringTime === '0' || answeringTime === ''} // Disable if no questions are selected
                   className="w-full mt-4 p-3 border-2 border-black bg-emerald-400 text-black font-bold uppercase text-lg transition-all shadow-[4px_4px_0px_#000] 
                   hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 
                   disabled:shadow-[4px_4px_0px_#000] disabled:hover:shadow-[4px_4px_0px_#000] disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:translate-x-0 flex items-center justify-center gap-3"

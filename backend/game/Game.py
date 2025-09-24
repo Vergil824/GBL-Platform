@@ -116,9 +116,10 @@ class Game:
         self.player_list = PlayerList()
 
         self.pin = None # Set only when tutor creates a new game session (Create Game)
+        self.answering_time = None
     
-
-    def start_session(self, pin:str):
+    
+    def start_session(self, pin:str, answering_time: int | None = None):
         # expect a 6-char hexlike pin
         if not isinstance(pin, str) or len(pin) != 6:
             raise ValueError("PIN must be 6-character string")
@@ -126,6 +127,7 @@ class Game:
         # Reset lobby playerlist and pin
         self.player_list = PlayerList()
         self.pin = pin
+        self.answering_time = answering_time
 
 
     def _broadcast_lobby(self):
