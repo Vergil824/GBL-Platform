@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getStudentSocket } from '../lib/studentSocket'
+import { getSocketObject, SocketObject } from '../lib/SocketObject'
 
 export default function StudentLobbyPage() {
   const { pin = '' } = useParams()
@@ -19,7 +19,7 @@ export default function StudentLobbyPage() {
     }
 
     // Ensure connected and listening to updates
-    const sock = getStudentSocket()
+    const sock = getSocketObject();
     const onMsg = (raw: any) => {
       try {
         const payload = JSON.parse(String(raw))
@@ -34,16 +34,16 @@ export default function StudentLobbyPage() {
         }
       } catch {}
     }
-    sock.on('message', onMsg)
+    sock.socket.on('message', onMsg)
 
     // If this is a hard reload, re-handshake
-    sock.send(JSON.stringify({
+    sock.socket.send(JSON.stringify({
       type: 'HANDSHAKE',
       body: JSON.stringify({ pin: PIN, name: n })
     }))
 
     return () => {
-      sock.off('message', onMsg)
+      sock.socket.off('message', onMsg)
     }
   }, [PIN, navigate])
 

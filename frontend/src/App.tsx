@@ -15,6 +15,7 @@ import LeaderboardPage from './components/LeaderboardPage';
 
 
 function App() {
+
   const [isTutorAuthenticated, setIsTutorAuthenticated] = useState(false)
   const [checkingAuth, setCheckingAuth] = useState(true)
 

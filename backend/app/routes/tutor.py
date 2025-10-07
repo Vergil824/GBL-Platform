@@ -430,5 +430,7 @@ def ai_generate():
             qtype,
             latency_ms,
             type(e).__name__,
+            
+            extra={"stack":True}
         )
         return jsonify({"error": "ai_error", "code": type(e).__name__}), 500

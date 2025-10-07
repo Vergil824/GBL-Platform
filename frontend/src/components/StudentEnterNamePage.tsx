@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getStudentSocket } from '../lib/studentSocket'
+import { SocketObject, getSocketObject } from '../lib/SocketObject'
 
 export default function StudentEnterNamePage() {
     const {pin = ''} = useParams()
@@ -24,7 +24,7 @@ export default function StudentEnterNamePage() {
 
     // send a handshake message to the server
     function sendHandshake(n:string) {
-        const sock = getStudentSocket()
+        const sock = getSocketObject();
         const onMsg = (raw: any) => {
             try {
                 const payload = JSON.parse(String(raw))
