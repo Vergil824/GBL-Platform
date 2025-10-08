@@ -54,7 +54,7 @@ class FlaskServer:
         @self.app.get("/api/lobby")
         def get_lobby():
             try:
-                names = [p.display_name for p in self.game_obj.players.players]
+                names = self.game_obj.get_player_names()
             except Exception:
                 names = []
             return {"players": names}
@@ -66,23 +66,13 @@ class FlaskServer:
             # Connection established, first client message should be the HANDSHAKE
             sid = request.sid
             print(f"[SOCKETIO] client connected: {sid}")
-
-        # def echo_ws(message):
-        #     if message is None:
-        #         return
-                
-        #     t = request.sid
-        #     # Decode packet
-        #     decoded = WebsocketPayload.decode(message)
-                    
-        #     self.game_obj.accept_connection(t, decoded)
         
         @self.socketio.on("disconnect")
         def on_disconnect():
             sid = request.sid
             try:
                 # Remove the client from the game lobby if present, then broadcast the updates to all other clients
-                self.game_obj.players.remove_with_id(sid)
+                self.game_obj.player_list.remove_with_id(sid)
                 # Its fine to call this helper, it will no-op if no players
                 self.game_obj._broadcast_lobby()
             except Exception as e:
@@ -101,6 +91,7 @@ class FlaskServer:
                         return
 
                     body_str = body if isinstance(body, str) else json.dumps(body)
+                    # server received a message from the client handle it
                     self.game_obj.receive_msg(sender_id, WebsocketPayload(typ, body_str))
                     return
                 # If bytes, try to decode, if not JSON string, drop it
@@ -111,6 +102,7 @@ class FlaskServer:
                 if not msg_str or msg_str[0] not in ("{", "["):
                     return # ignore non-json formats
                 
+                # Hail-mary if the message is somehow a valid json string but we don't know what type of message is being sent.
                 self.recv_from_client(sender_id, msg_str)
             except Exception as e:
                 print(f"[SOCKETIO] drop bad message from {sender_id}: {e}")
@@ -144,38 +136,3 @@ class FlaskServer:
 
     def run(self):
         self.socketio.run(self.app, host = self.addr, port = self.port, debug=True)
-
-# def create_app():
-#     app = Flask(__name__)
-#     app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///gbl.sqlite3")
-#     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-#     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
-
-#     if not app.config["SECRET_KEY"]:
-#         raise ValueError("SECRET_KEY is not set for Flask application - Let Niklas know to get access to key.")
-
-#     @app.get("/healthz")
-#     def healthz():
-#         return {"ok": True}
-
-#     @app.get("/readyz")
-#     def readyz():
-#         return {"ok": True}
-    
-#     @socketio.on("connect")
-#     def echo_ws(message):
-#         t = request.sid
-                
-#         print(f"{t} joined ")
-
-#     # Register routes as blueprints
-#     from app.routes.sessions import bp as sessions_bp
-#     from app.routes.tutor import bp as tutor_bp
-#     from app.routes.student import bp as student_bp
-
-#     app.register_blueprint(sessions_bp)
-#     app.register_blueprint(tutor_bp)
-#     app.register_blueprint(student_bp)
-
-#     socketio.init_app(app)
-#     return app
