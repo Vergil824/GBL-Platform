@@ -34,6 +34,20 @@ export class SocketObject {
             listener(decodedPayload);
         })
     }
+
+
+    public off(messageType:string, listener: (payload: WebsocketPayload) => void){
+        this.socket.off(messageType, listener);
+    }
+
+    /**
+     * Sends the given websocket payload over the client. This handles encoding the payload
+     * @param payload The data to transmit
+     */
+    public send(payload:WebsocketPayload){
+        this.socket.emit("message", payload.encode());  // I have no idea how method overloading works 
+                                                        // but adding a method to overload to specify the message type
+    }
 }
 
 export function getSocketObject(): SocketObject {

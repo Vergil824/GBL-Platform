@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Route, useNavigate, useParams } from 'react-router-dom'
 import { getSocketObject, SocketObject } from '../lib/SocketObject'
+import { WebsocketPayload } from '@/lib/WebsocketPayload'
 
 export default function StudentLobbyPage() {
   const { pin = '' } = useParams()
@@ -18,33 +19,38 @@ export default function StudentLobbyPage() {
       return
     }
 
-    // Ensure connected and listening to updates
     const sock = getSocketObject();
-    const onMsg = (raw: any) => {
-      try {
-        const payload = JSON.parse(String(raw))
-        if (payload?.type === 'LOBBY_UPDATE') {
-          const body = JSON.parse(payload.body || '{}')
-          if (Array.isArray(body.players)) setPlayers(body.players)
-        } else if (payload?.type === 'HANDSHAKE') {
-          const body = JSON.parse(payload.body || '{}')
-          if (body?.success === false) {
-            navigate('/student', { replace: true })
-          }
-        }
-      } catch {}
-    }
-    sock.socket.on('message', onMsg)
+    // Ensure connected and listening to updates
+    function onSocket(pload:WebsocketPayload){
+      if (pload.type === "LOBBY_UPDATE") {
 
-    // If this is a hard reload, re-handshake
-    sock.socket.send(JSON.stringify({
-      type: 'HANDSHAKE',
-      body: JSON.stringify({ pin: PIN, name: n })
-    }))
+      } else if (pload.type === 'HANDSHAKE') {
+        const body = JSON.parse(pload.body || '{}')
+        if (body?.success === false) {
+          navigate('/student', { replace: true })
+        }
+      } else if (pload.type === "GAME_START") {
+        navigate(`/student/${p}/game`)
+      }
+    }
+
+    sock.on('message', onSocket)
+
+    sock.send(new WebsocketPayload("HANDSHAKE", JSON.stringify({ pin: PIN, name: n })));
 
     return () => {
-      sock.socket.off('message', onMsg)
+      sock.off("message", onSocket);
     }
+
+  //   // If this is a hard reload, re-handshake
+  //   sock.socket.send(JSON.stringify({
+  //     type: 'HANDSHAKE',
+  //     body: JSON.stringify({ pin: PIN, name: n })
+  //   }))
+
+  //   return () => {
+  //     sock.socket.off('message', onMsg)
+  //   }
   }, [PIN, navigate])
 
   return (

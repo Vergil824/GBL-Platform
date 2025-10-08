@@ -60,25 +60,34 @@ export default function GameLobbyPage({onLogout}: GameLobbyPageProps) {
     // Socket for the live updates of players joining
     // const s = io('http://localhost:45231', {transports: ['websocket']})
     const s = getSocketObject();
-    s.socket.on('message', (raw) => { // on message from server
-      try {
-        const pload = WebsocketPayload.Parse(raw);
-        if (pload.type === "LOBBY_UPDATE"){
-          const body = JSON.parse(pload.body || '{}')
-          if (Array.isArray(body?.players)) {
-            setPlayers(body.players)
-          }
+    s.on("message", (payload:WebsocketPayload) => {
+      if (payload.type === "LOBBY_UPDATE"){
+        const body = JSON.parse(payload.body || '{}')
+        if (Array.isArray(body?.players)) {
+          setPlayers(body.players)
         }
+      }
+    });
 
-        // const payload = JSON.parse(raw)
-        // if (payload?.type === 'LOBBY_UPDATE') {
-        //   const body = JSON.parse(payload.body || '{}')
-        //   if (Array.isArray(body?.players)) {
-        //     setPlayers(body.players)
-        //   }
-        // }
-      } catch {}
-    })
+    // s.socket.on('message', (raw) => { // on message from server
+    //   try {
+    //     const pload = WebsocketPayload.Parse(raw);
+    //     if (pload.type === "LOBBY_UPDATE"){
+    //       const body = JSON.parse(pload.body || '{}')
+    //       if (Array.isArray(body?.players)) {
+    //         setPlayers(body.players)
+    //       }
+    //     }
+
+    //     // const payload = JSON.parse(raw)
+    //     // if (payload?.type === 'LOBBY_UPDATE') {
+    //     //   const body = JSON.parse(payload.body || '{}')
+    //     //   if (Array.isArray(body?.players)) {
+    //     //     setPlayers(body.players)
+    //     //   }
+    //     // }
+    //   } catch {}
+    // })
     // setSocket(s)
     return () => {
       s.Close()

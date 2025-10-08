@@ -32,7 +32,7 @@ export default function StudentEnterPinPage() {
                 setError('No active session for that PIN.')
                 return
             }
-            navigate(`/student/${p}`)
+            navigate(`/student/${p}`) 
         } catch {
             setError('No active session. Check PIN or try again.')
         } finally {
