@@ -145,7 +145,10 @@ def get_connected_students():
     server = current_app.config.get("APP_SERVER")
     names = []
     if server:
-        names = [p.display_name for p in server.game_obj.players.players]
+        try:
+            names = server.game_obj.get_player_names()
+        except Exception:
+            names = []
     
     return jsonify({
         "students": [

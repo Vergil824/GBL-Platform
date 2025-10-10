@@ -8,8 +8,7 @@ class RoundHandler:
     '''
         Handles creating, updating and disposing of rounds.
         
-        This serves to segregate concerns away from the Game which doesn't necessarily need
-        to have knowledge of Round objects
+        This serves to segregate concerns away from the Game which doesn't necessarily need to have knowledge of Round objects
     '''
     parent:any  # Dependency injected at runtime to provide an interface for passing messages up. 
                 # We can't use the Game class here to avoid circular imports
@@ -18,7 +17,7 @@ class RoundHandler:
     current_round: Round
     
     def __init__(self, parent):
-        self.parent = parent
+        self.parent = parent # parent is the Game Object
     
     def _load_gamemode(self, to_load:GameMode):
         '''
@@ -31,10 +30,11 @@ class RoundHandler:
         '''
             Passes the given message as a string to the given Player. 
             
-            Functions as a convenience method for calling Game.send_message
+            Functions as a convenience method for calling Game.send_msg
         '''
-        self.parent.send_message(recipient, msg)
+        self.parent.send_msg(recipient, msg)
         
+
     def receive_msg(self, sender:Player, msg:WebsocketPayload):
         '''
             Called by the Game object when it receives a message sent from a specific player. 
@@ -53,11 +53,9 @@ class RoundHandler:
         '''
             Performs one cycle of the round system. Will error if there is no loaded GameMode
             
-            - If current_round is None, creates a new round from the provided GameMode
-            and calls on_start on the round.
+            - If current_round is None, creates a new round from the provided GameMode and calls on_start on the round.
             
-            - If current_round has can_dispose set to True then this calls on_end on the
-            Round then sets current_round to None
+            - If current_round has can_dispose set to True then this calls on_end on the Round then sets current_round to None
             
             - Otherwise, calls tick(float) on the round
             
