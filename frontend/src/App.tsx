@@ -3,6 +3,8 @@ import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-d
 import './App.css';
 import CreateGamePage from './components/CreateGamePage'; // new creategame page
 import GameLobbyPage from './components/GameLobbyPage'; // new gamelobyy page
+import StudentGamePage from './components/StudentGamePage';
+import StudentQuestionPage from './components/StudentQuestionPage';
 import TutorDashBoard from './components/TutorDashBoard'; // new tutordashboard page
 import TutorLoginPage from './components/TutorLoginPage';
 
@@ -103,6 +105,7 @@ function App() {
         <Route path="/student" element={<StudentEnterPinPage />} />
         <Route path="/student/:pin" element={<StudentEnterNamePage />} />
         <Route path="/student/:pin/lobby" element={<StudentLobbyPage />} />
+        <Route path="/student/:pin/game" element={<StudentGamePage />} />
 
         {/* Tutor URL - protected with authentication mechanism */}
         <Route path="/tutor" element={<TutorRoute />} />

@@ -21,6 +21,9 @@ class WebsocketPayload:
             - If the HANDSHAKE payload is sent from server to client then the body may either contain
                 - "success" which indicates that the player is in the game "lobby"
                 - "fail" which indicates that the pin was incorrect
+        - "LOBBY_UPDATE" packets are used by the server to notify clients that there is a change in the lobby state
+        - "GAME_START" packets are used by the server to notify all clients to switch into the game start
+        
         Any reserved type headers are consumed by the Game and not passed down into the GameMode and rounds while any headers the Game
         object doesn't recognise are passed into the GameMode and Round objects
     '''
