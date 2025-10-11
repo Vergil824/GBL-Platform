@@ -1,7 +1,23 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Route, useNavigate, useParams } from 'react-router-dom'
-import { getSocketObject, SocketObject } from '../lib/SocketObject'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { getSocketObject } from '../lib/SocketObject'
 import { WebsocketPayload } from '@/lib/WebsocketPayload'
+
+const START_SIGNAL_PREFIX = '__GAME_START__:'
+
+function decodeStartPayload(encoded: string): any | null {
+  try {
+    const binary = atob(encoded)
+    const json = decodeURIComponent(
+      Array.prototype.map
+        .call(binary, (char: string) => `%${char.charCodeAt(0).toString(16).padStart(2, '0')}`)
+        .join(''),
+    )
+    return JSON.parse(json)
+  } catch {
+    return null
+  }
+}
 
 export default function StudentLobbyPage() {
   const { pin = '' } = useParams()
@@ -9,6 +25,18 @@ export default function StudentLobbyPage() {
   const [players, setPlayers] = useState<string[]>([])
   const [name, setName] = useState<string>('')
   const navigate = useNavigate()
+  const startHandledRef = useRef(false)
+
+  const handleStart = (payload: any) => {
+    if (startHandledRef.current) return
+    startHandledRef.current = true
+    try {
+      sessionStorage.setItem('student_game_payload', JSON.stringify(payload ?? {}))
+    } catch (_err) {
+      // ignore persistence errors
+    }
+    navigate(`/student/${PIN}/game`, { replace: true })
+  }
 
   useEffect(() => {
     const n = sessionStorage.getItem('student_name') || ''
@@ -23,14 +51,38 @@ export default function StudentLobbyPage() {
     // Ensure connected and listening to updates
     function onSocket(pload:WebsocketPayload){
       if (pload.type === "LOBBY_UPDATE") {
-
+        try {
+          const body = JSON.parse(pload.body || '{}')
+          const names = Array.isArray(body?.players) ? body.players : []
+          if (Array.isArray(names)) {
+            const decoded = names.map((v:any) => String(v || ''))
+            decoded.forEach((entry) => {
+              if (entry.startsWith(START_SIGNAL_PREFIX)) {
+                const encoded = entry.slice(START_SIGNAL_PREFIX.length)
+                const payload = decodeStartPayload(encoded)
+                if (payload) {
+                  handleStart(payload)
+                }
+              }
+            })
+            const filtered = decoded.filter((entry) => !entry.startsWith(START_SIGNAL_PREFIX))
+            setPlayers(filtered)
+          }
+        } catch (_err) {
+          // ignore
+        }
       } else if (pload.type === 'HANDSHAKE') {
         const body = JSON.parse(pload.body || '{}')
         if (body?.success === false) {
           navigate('/student', { replace: true })
         }
       } else if (pload.type === "GAME_START") {
-        navigate(`/student/${p}/game`)
+        try {
+          const body = JSON.parse(pload.body || '{}')
+          handleStart(body)
+        } catch (_err) {
+          navigate(`/student/${p}/game`)
+        }
       }
     }
 

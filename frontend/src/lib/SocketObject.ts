@@ -19,14 +19,23 @@ export class SocketObject {
         this.socket = io('http://localhost:45231', {transports: ['websocket'], autoConnect: true})
         this.closed = false;
         this._callbacks = {}
+        this.socket.on('connect', () => {
+            this.closed = false;
+        })
     }
 
     IsClosed(): boolean{
-        return this.closed;
+        return this.closed || this.socket.disconnected;
     }
 
     Close(){
-        this.socket.close()
+        if (this.closed){
+            return;
+        }
+        this.closed = true;
+        this.socket.disconnect()
+        this.socket.removeAllListeners()
+        private_socket = undefined
     }
 
     /**
@@ -84,7 +93,7 @@ export class SocketObject {
 }
 
 export function getSocketObject(): SocketObject {
-    if (private_socket === undefined){
+    if (private_socket === undefined || private_socket.IsClosed()){
         private_socket = new SocketObject();
     }
 

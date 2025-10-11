@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { SocketObject, getSocketObject } from '../lib/SocketObject'
+import { getSocketObject } from '../lib/SocketObject'
+import { WebsocketPayload } from '../lib/WebsocketPayload'
 
 export default function StudentEnterNamePage() {
     const {pin = ''} = useParams()
@@ -25,9 +26,8 @@ export default function StudentEnterNamePage() {
     // send a handshake message to the server
     function sendHandshake(n:string) {
         const sock = getSocketObject();
-        const onMsg = (raw: any) => {
+        const onMsg = (payload: WebsocketPayload) => {
             try {
-                const payload = JSON.parse(String(raw))
                 if (payload?.type !== 'HANDSHAKE') return
                 const body = JSON.parse(payload.body || '{}')
                 if (body?.success) {
@@ -49,10 +49,7 @@ export default function StudentEnterNamePage() {
             }
         }
         sock.on('message', onMsg)
-        sock.send(JSON.stringify({
-            type: 'HANDSHAKE',
-            body: JSON.stringify({ pin: PIN, name: n })
-        }))
+        sock.send(new WebsocketPayload('HANDSHAKE', JSON.stringify({ pin: PIN, name: n })))
     }
 
     function handleSubmit(e: React.FormEvent) {

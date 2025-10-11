@@ -2,14 +2,17 @@ import { useState, useEffect } from 'react';
 
 interface TimerProps {
   duration: number;
-  onTimeUp: () => void;//only to bridge the gap if discrepancy between server and client timer (shouldn't really be a big problem,  
-  // maybe just remove timer component if disappear or say something like Time is Up!.)  
+  onTimeUp: () => void; // only to bridge the gap if discrepancy between server and client timer (shouldn't really be a big problem,
+  // maybe just remove timer component if disappear or say something like Time is Up!.)
+  className?: string;
+  render?: (timeLeft: number) => React.ReactNode;
 }
 
-export default function Timer({ duration, onTimeUp }: TimerProps) {
+export default function Timer({ duration, onTimeUp, className, render }: TimerProps) {
   const [timeLeft, setTimeLeft] = useState(duration);
 
   useEffect(() => {
+    setTimeLeft(duration);
     if (duration <= 0) {
       onTimeUp();
       return;
@@ -29,11 +32,13 @@ export default function Timer({ duration, onTimeUp }: TimerProps) {
     return () => {
       clearInterval(intervalId);
     };
-  }, [duration, onTimeUp]); 
+  }, [duration, onTimeUp]);
+
+  const content = render ? render(timeLeft) : `Time Left: ${timeLeft}`;
 
   return (
-    <div className="text-2xl font-bold text-gray-800">
-      Time Left: {timeLeft}
+    <div className={className ?? "text-2xl font-bold text-gray-800"}>
+      {content}
     </div>
   );
 }

@@ -144,6 +144,15 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
       if (!res.ok) {
         throw new Error("Failed to start session")
       }
+      // persist payload + pin for lobby usage/reload safety
+      try {
+        sessionStorage.setItem('tutor_session_payload', JSON.stringify(sessionPayload))
+        sessionStorage.setItem('tutor_session_pin', pin)
+        sessionStorage.setItem('tutor_answering_time', '30')
+        sessionStorage.setItem('tutor_reading_time', '30')
+      } catch (_err) {
+        console.warn('[CreateGamePage] failed to persist session payload', _err)
+      }
       navigate('/game-lobby', { state: { pin, sessionPayload } })
     } catch {
       setBanner({ text: 'Failed to start session. Try again.', tone: 'error' })

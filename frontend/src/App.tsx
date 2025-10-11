@@ -7,6 +7,7 @@ import StudentGamePage from './components/StudentGamePage';
 import StudentQuestionPage from './components/StudentQuestionPage';
 import TutorDashBoard from './components/TutorDashBoard'; // new tutordashboard page
 import TutorLoginPage from './components/TutorLoginPage';
+import TutorDashboardPage from './components/TutorDashboardPage';
 
 import StudentEnterNamePage from './components/StudentEnterNamePage';
 import StudentEnterPinPage from './components/StudentEnterPinPage';
@@ -125,6 +126,15 @@ function App() {
           element={
             <ProtectedRoute onLogout={handleTutorLogout}>
               <GameLobbyPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tutor/game-dashboard"
+          element={
+            <ProtectedRoute onLogout={handleTutorLogout}>
+              <TutorDashboardPage />
             </ProtectedRoute>
           }
         />
