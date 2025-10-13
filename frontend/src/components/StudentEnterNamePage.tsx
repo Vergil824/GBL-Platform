@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getSocketObject } from '../lib/SocketObject'
+import { SocketObject, getSocketObject } from '../lib/SocketObject'
 
 export default function StudentEnterNamePage() {
     const {pin = ''} = useParams()
