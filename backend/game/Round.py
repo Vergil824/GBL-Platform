@@ -31,7 +31,7 @@ class Round(abc.ABC):
             This can be written from within the Round itself or can be overridden by an external
             class to allow tutors to override the round
         '''
-        return self._active
+        return not self._active
         
     def dispose(self):
         '''

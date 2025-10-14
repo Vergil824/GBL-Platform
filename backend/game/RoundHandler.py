@@ -25,6 +25,7 @@ class RoundHandler:
             Does not do any setup of its own whatsoever
         '''
         self.loaded_gamemode = to_load
+        self.current_round = None
         
     def send_msg(self, recipient:Player, msg:WebsocketPayload):
         '''
@@ -65,11 +66,30 @@ class RoundHandler:
             raise Exception("Must provide a GameMode to the RoundHandler")
 
         if self.current_round == None:
-            self.current_round = self.loaded_gamemode.create_round()
+            new_round = self.loaded_gamemode.create_round()
+            if new_round is None:
+                # No round ready yet or no more questions
+                total_questions = len(getattr(self.parent, 'session_questions', []))
+                pointer = getattr(self.parent, '_question_pointer', 0)
+                if pointer >= total_questions and total_questions > 0:
+                    self.parent.update_round_state(None)
+                    self.parent.stop_game(join=False)
+                else:
+                    self.parent.update_round_state(None)
+                return
+            self.current_round = new_round
             self.current_round.on_start()
         elif self.current_round.can_dispose():
             self.current_round.on_end()
             self.current_round = None
         else:
-            self.current_round.tick(time_elapsed)    
+            self.current_round.tick(time_elapsed)
+            snapshot_builder = getattr(self.current_round, "get_state_snapshot", None)
+            if callable(snapshot_builder):
+                try:
+                    snapshot = snapshot_builder()
+                    if snapshot is not None:
+                        self.parent.update_round_state(snapshot)
+                except Exception:
+                    pass
         

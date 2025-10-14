@@ -156,19 +156,19 @@ export default function StudentQuestionPage({
   }, [buildSubmission, isAnswerPhase, onTimeUp]);
 
   const answerHelperText = useMemo(() => {
-    if (!isAnswerPhase) return "Get ready — the answer box will open soon.";
+    if (!isAnswerPhase) return "Get ready - the answer box will open soon.";
     if (isSubmitted) return "Answer submitted! Waiting for everyone else.";
     switch (question.kind) {
       case "plain":
       case "unknown":
-        return textAnswer.trim() ? "Looks great — submit when you're ready." : "Enter your answer above";
+        return textAnswer.trim() ? "Looks great - submit when you're ready." : "Enter your answer above";
       case "mcq":
         return selectedOption !== null ? "Tap submit to lock in your choice." : "Pick an option to continue.";
       case "order":
         return "Arrange the items in the correct order, then submit.";
       case "dropdown":
         return dropdownSelections.every((idx) => idx >= 0)
-          ? "All prompts matched — submit when you're ready."
+          ? "All prompts matched - submit when you're ready."
           : "Choose the best option for each prompt.";
       default:
         return "Enter your answer above";

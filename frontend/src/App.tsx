@@ -4,16 +4,19 @@ import './App.css';
 import CreateGamePage from './components/CreateGamePage'; // new creategame page
 import GameLobbyPage from './components/GameLobbyPage'; // new gamelobyy page
 import StudentGamePage from './components/StudentGamePage';
-import StudentQuestionPage from './components/StudentQuestionPage';
 import TutorDashBoard from './components/TutorDashBoard'; // new tutordashboard page
 import TutorLoginPage from './components/TutorLoginPage';
 import TutorDashboardPage from './components/TutorDashboardPage';
+import TutorReviewPage from './components/TutorReviewPage';
 
 import StudentEnterNamePage from './components/StudentEnterNamePage';
 import StudentEnterPinPage from './components/StudentEnterPinPage';
 import StudentLobbyPage from './components/StudentLobbyPage';
+import StudentReviewPage from './components/StudentReviewPage';
+import StudentLeaderboardPage from './components/StudentLeaderboardPage';
 
 import LeaderboardPage from './components/LeaderboardPage';
+import TutorLeaderboardPage from './components/TutorLeaderboardPage';
 
 
 function App() {
@@ -107,6 +110,8 @@ function App() {
         <Route path="/student/:pin" element={<StudentEnterNamePage />} />
         <Route path="/student/:pin/lobby" element={<StudentLobbyPage />} />
         <Route path="/student/:pin/game" element={<StudentGamePage />} />
+        <Route path="/student/:pin/review" element={<StudentReviewPage />} />
+        <Route path="/student/:pin/leaderboard" element={<StudentLeaderboardPage />} />
 
         {/* Tutor URL - protected with authentication mechanism */}
         <Route path="/tutor" element={<TutorRoute />} />
@@ -135,6 +140,22 @@ function App() {
           element={
             <ProtectedRoute onLogout={handleTutorLogout}>
               <TutorDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tutor/review"
+          element={
+            <ProtectedRoute onLogout={handleTutorLogout}>
+              <TutorReviewPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tutor/leaderboard"
+          element={
+            <ProtectedRoute onLogout={handleTutorLogout}>
+              <TutorLeaderboardPage />
             </ProtectedRoute>
           }
         />

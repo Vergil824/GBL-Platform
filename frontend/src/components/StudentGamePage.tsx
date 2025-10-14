@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getSocketObject } from "@/lib/SocketObject";
 import type { WebsocketPayload } from "@/lib/WebsocketPayload";
 import { WebsocketPayload as PayloadEncoder } from "@/lib/WebsocketPayload";
@@ -20,9 +21,6 @@ import { WebsocketPayload as PayloadEncoder } from "@/lib/WebsocketPayload";
 import StudentQuestionPage from "./StudentQuestionPage";
 
 type Stage = "WAITING" | "READING" | "ANSWER" | "RESULTS" | "SUBMITTED";
-
-const SUBMISSION_MAP_KEY = "gbl_submission_map";
-const SUBMISSION_EVENT_CHANNEL = "gbl-submission-map";
 
 export type NormalizedQuestion =
   | {
@@ -73,7 +71,8 @@ function parseJson<T>(input: string | null | undefined): T | undefined {
   if (!input) return undefined;
   try {
     return JSON.parse(input) as T;
-  } catch (_err) {
+  } catch (error) {
+    console.error('[Student] Failed to parse JSON', error);
     return undefined;
   }
 }
@@ -224,8 +223,16 @@ function normaliseQuestion(raw: unknown): NormalizedQuestion {
 }
 
 export default function StudentGamePage() {
+  const { pin = "" } = useParams();
+  const PIN = useMemo(() => pin.toUpperCase(), [pin]);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const initialPayloadHandledRef = useRef(false);
+
   const socketRef = useRef(getSocketObject());
   const readingTimeoutRef = useRef<number | null>(null);
+  const answerDurationRef = useRef<number>(60);
+  const reviewNavigatedRef = useRef(false);
 
   const [stage, setStage] = useState<Stage>("WAITING");
   const [question, setQuestion] = useState<NormalizedQuestion | null>(null);
@@ -248,17 +255,24 @@ export default function StudentGamePage() {
     () => sessionStorage.getItem("student_name") || "Player",
     []
   );
-  const studentPin = useMemo(
-    () => sessionStorage.getItem("student_pin") || "",
-    []
-  );
 
-  const startAnswerPhase = useCallback((answerTime: number) => {
+  useEffect(() => {
+    const storedPin = sessionStorage.getItem("student_pin") || "";
+    if (!storedPin || storedPin.toUpperCase() !== PIN) {
+      navigate("/student", { replace: true });
+    }
+  }, [PIN, navigate]);
+
+  const startAnswerPhase = useCallback((answerTime: number, issuedAt?: number) => {
     if (readingTimeoutRef.current !== null) {
       clearTimeout(readingTimeoutRef.current);
       readingTimeoutRef.current = null;
     }
-    const safe = Number.isFinite(answerTime) ? Math.max(Number(answerTime), 0) : 0;
+    const nowSeconds = Date.now() / 1000;
+    const reference =
+      typeof issuedAt === "number" && Number.isFinite(issuedAt) ? issuedAt : nowSeconds;
+    const duration = Number.isFinite(answerTime) ? Number(answerTime) : answerDurationRef.current;
+    const safe = Math.max(0, Math.ceil(duration - (nowSeconds - reference)));
     setReadingSeconds(0);
     setAnswerSeconds(safe);
     setAnswerTimerKey(Date.now());
@@ -333,10 +347,15 @@ export default function StudentGamePage() {
         coerceNumber(data.duration) ??
         coerceNumber(data.answerTime) ??
         60;
+      answerDurationRef.current = Math.max(Number(answering ?? 0), 0);
+      const issuedAt =
+        coerceNumber(data.issuedAt) ??
+        coerceNumber((data as Record<string, unknown>).answerIssuedAt);
 
       setQuestion(normalised);
       setResults([]);
       setLatestSubmission(null);
+      setSubmissionState("idle");
 
       if (readingTimeoutRef.current !== null) {
         clearTimeout(readingTimeoutRef.current);
@@ -348,16 +367,29 @@ export default function StudentGamePage() {
         setReadingSeconds(safeReading);
         setReadingTimerKey(Date.now());
         setStage("READING");
-        readingTimeoutRef.current = window.setTimeout(() => {
-          startAnswerPhase(answering ?? 0);
-        }, safeReading * 1000);
       } else {
-        startAnswerPhase(answering ?? 0);
+        startAnswerPhase(answering ?? 0, issuedAt ?? undefined);
       }
       return true;
     },
     [startAnswerPhase]
   );
+
+  useEffect(() => {
+    const payload =
+      ((location.state as { initialPayload?: unknown } | null)?.initialPayload) ?? null;
+    if (!payload || initialPayloadHandledRef.current) {
+      return;
+    }
+
+    if (beginFromPayload(payload)) {
+      initialPayloadHandledRef.current = true;
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null }
+      );
+    }
+  }, [location.state, location.pathname, location.search, beginFromPayload, navigate]);
 
   useEffect(() => {
     const socket = socketRef.current;
@@ -371,11 +403,13 @@ export default function StudentGamePage() {
       }
 
       if (payload.type === "PM_SUBM") {
-        // When sent from the server, this is a numeric string specifying the answer window.
-        const parsedNumber = coerceNumber(payload.body);
-        if (parsedNumber !== null) {
-          startAnswerPhase(parsedNumber);
-        }
+        const body = parseJson<Record<string, unknown>>(payload.body) ?? {};
+        const answerDuration =
+          coerceNumber(body.answeringTime) ??
+          coerceNumber(body.duration) ??
+          answerDurationRef.current;
+        const issuedAt = coerceNumber(body.issuedAt);
+        startAnswerPhase(answerDuration, issuedAt ?? undefined);
         return;
       }
 
@@ -387,6 +421,20 @@ export default function StudentGamePage() {
         }
         setResults(body);
         setStage("RESULTS");
+        if (!reviewNavigatedRef.current) {
+          reviewNavigatedRef.current = true;
+          navigate(`/student/${PIN}/review`, { replace: true });
+        }
+        return;
+      }
+
+      if (payload.type === "PM_REVIEW") {
+        navigate(`/student/${PIN}/review`, { replace: true });
+        return;
+      }
+
+      if (payload.type === "PM_LEADERBOARD") {
+        navigate(`/student/${PIN}/leaderboard`, { replace: true });
         return;
       }
     }
@@ -396,42 +444,7 @@ export default function StudentGamePage() {
     return () => {
       socket.off("message", onSocketMessage);
     };
-  }, [beginFromPayload, startAnswerPhase]);
-
-  useEffect(() => {
-    const raw = sessionStorage.getItem("student_game_payload");
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        beginFromPayload(parsed);
-      } catch (err) {
-        console.error("[Student] Failed to load stored game payload", err);
-      } finally {
-        sessionStorage.removeItem("student_game_payload");
-      }
-    }
-  }, [beginFromPayload]);
-
-  const broadcastSubmission = useCallback(() => {
-    if (!studentPin || !playerName) {
-      return;
-    }
-    try {
-      const raw = localStorage.getItem(SUBMISSION_MAP_KEY);
-      const map = raw ? JSON.parse(raw) : {};
-      const entry = map[studentPin] || {};
-      entry[playerName] = { submitted: true, timestamp: Date.now() };
-      map[studentPin] = entry;
-      localStorage.setItem(SUBMISSION_MAP_KEY, JSON.stringify(map));
-      window.dispatchEvent(
-        new CustomEvent(SUBMISSION_EVENT_CHANNEL, {
-          detail: { pin: studentPin, name: playerName, submitted: true },
-        })
-      );
-    } catch (err) {
-      console.error("[Student] Failed to broadcast submission", err);
-    }
-  }, [playerName, studentPin]);
+  }, [beginFromPayload, startAnswerPhase, navigate, PIN]);
 
   useEffect(() => {
     return () => {
@@ -442,11 +455,22 @@ export default function StudentGamePage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (stage === "RESULTS") {
+      if (!reviewNavigatedRef.current) {
+        reviewNavigatedRef.current = true;
+        navigate(`/student/${PIN}/review`, { replace: true });
+      }
+    } else {
+      reviewNavigatedRef.current = false;
+    }
+  }, [stage, PIN, navigate]);
+
   const handleSubmission = useCallback(
     (submission: StudentSubmissionPayload, meta?: { auto?: boolean }) => {
       if (submissionState === "submitted") return;
       const socket = socketRef.current;
-       setSubmissionState("submitting");
+      setSubmissionState("submitting");
       const metaInfo = {
         questionIndex: questionMeta?.index ?? 1,
         questionTotal: questionMeta?.total ?? 1,
@@ -464,16 +488,16 @@ export default function StudentGamePage() {
       );
       try {
         socket.send(payload);
-      } catch (err) {
-        console.error("[Student] Failed to send submission", err);
-      } finally {
-        setSubmissionState("submitted");
-        setLatestSubmission({ ...submission, auto: submission.auto ?? meta?.auto });
-        setStage("SUBMITTED");
-        broadcastSubmission();
+      } catch (error) {
+        console.error("[Student] Failed to send submission", error);
+        setSubmissionState("idle");
+        return;
       }
+      setSubmissionState("submitted");
+      setLatestSubmission({ ...submission, auto: submission.auto ?? meta?.auto });
+      setStage("SUBMITTED");
     },
-    [broadcastSubmission, question, questionMeta, submissionState]
+    [question, questionMeta, submissionState]
   );
 
   const handleAnswerTimeout = useCallback(
@@ -564,7 +588,7 @@ export default function StudentGamePage() {
       </div>
     );
   } else if (stage === "SUBMITTED") {
-    const answerPreview = formatSubmissionAnswer(latestSubmission, question);
+    const answerPreview = formatSubmissionAnswer(latestSubmission);
     content = (
       <div className="w-full max-w-3xl">
         <div className="bg-white border-4 border-black rounded-2xl shadow-[12px_12px_0px_rgba(0,0,0,0.9)] px-10 py-12 space-y-6 text-center">
@@ -605,8 +629,7 @@ export default function StudentGamePage() {
 }
 
 function formatSubmissionAnswer(
-  submission: StudentSubmissionPayload | null,
-  question: NormalizedQuestion | null
+  submission: StudentSubmissionPayload | null
 ): string {
   if (!submission) return "";
   const answer = submission.answer;

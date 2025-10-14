@@ -5,6 +5,7 @@ import time
 import uuid
 import json as pyjson
 from typing import Any, Dict, List
+from deathbypm.GameMode import DeathByPM
 
 try:
     from google import genai
@@ -125,6 +126,35 @@ def start_session():
         "pin": pin
     })
 
+@bp.post("/game/start")
+@require_tutor_auth
+def start_game():
+    """Configures session payload and starts the first round."""
+    data = request.get_json() or {}
+    session_payload = data.get("sessionPayload") or {}
+    answering_time = data.get("answering_time")
+
+    if not isinstance(session_payload, dict):
+        return jsonify({"error": "sessionPayload must be an object"}), 400
+
+    server = current_app.config.get("APP_SERVER")
+    if not server:
+        return jsonify({"error": "Server not initialised"}), 500
+
+    game = server.game_obj
+
+    try:
+        game.stop_game(join=True)
+    except Exception:
+        pass
+
+    game.configure_session(session_payload, answering_time=answering_time)
+    gamemode = DeathByPM([], game)
+    game.load_gamemode(gamemode)
+    game.start_game()
+
+    return jsonify({"started": True})
+
 @bp.post("/session/stop")
 @require_tutor_auth
 def stop_session():
@@ -137,6 +167,100 @@ def stop_session():
     return jsonify({
         "message": "Session stopped"
     }) 
+
+@bp.get("/game/state")
+@require_tutor_auth
+def get_game_state():
+    """Returns the current round state for tutor dashboard."""
+    server = current_app.config.get("APP_SERVER")
+    if not server:
+        return jsonify({"error": "Server not initialised"}), 500
+
+    state = server.game_obj.get_round_state()
+    if not state:
+        return jsonify({"active": False})
+
+    return jsonify({
+        "active": True,
+        **state,
+    })
+
+@bp.get("/game/review")
+@require_tutor_auth
+def get_review_state():
+    """Return current review payload (all responses, current index)."""
+    server = current_app.config.get("APP_SERVER")
+    if not server:
+        return jsonify({"error": "Server not initialised"}), 500
+    state = server.game_obj.get_review_state()
+    return jsonify(state)
+
+@bp.post("/game/review/navigate")
+@require_tutor_auth
+def navigate_review():
+    """Advance or set the current review pointer."""
+    data = request.get_json() or {}
+    server = current_app.config.get("APP_SERVER")
+    if not server:
+        return jsonify({"error": "Server not initialised"}), 500
+    game = server.game_obj
+
+    moved = False
+    if isinstance(data.get("index"), int):
+        moved = game.set_review_index(int(data["index"]))
+    else:
+        action = str(data.get("action") or "").lower()
+        if action in ("next", "forward"):
+            moved = game.move_review_index(1)
+        elif action in ("previous", "prev", "back"):
+            moved = game.move_review_index(-1)
+        elif action == "reset":
+            moved = game.set_review_index(0)
+        else:
+            return jsonify({"error": "Invalid action"}), 400
+    state = game.get_review_state()
+    return jsonify({"success": moved, **state})
+
+@bp.post("/game/leaderboard")
+@require_tutor_auth
+def show_leaderboard():
+    """Broadcast the leaderboard state for the current round."""
+    server = current_app.config.get("APP_SERVER")
+    if not server:
+        return jsonify({"error": "Server not initialised"}), 500
+    game = server.game_obj
+    state = game.get_round_state() or {}
+    raw_meta = state.get("questionMeta") if isinstance(state, dict) else {}
+    total_questions = len(getattr(game, "session_questions", []))
+    pointer = getattr(game, "_question_pointer", 0)
+    if not isinstance(raw_meta, dict):
+        raw_meta = {}
+    index = raw_meta.get("index") if isinstance(raw_meta.get("index"), int) else pointer
+    total = raw_meta.get("total") if isinstance(raw_meta.get("total"), int) else total_questions
+    questions_remaining = max(total - index, 0)
+    meta = dict(raw_meta)
+    meta["index"] = index
+    meta["total"] = total
+    payload = {
+        "active": True,
+        "questionMeta": meta,
+        "entries": [],
+        "summary": {},
+        "remaining": questions_remaining,
+    }
+    game.set_leaderboard_state(payload)
+    return jsonify({"success": True, **payload})
+
+@bp.post("/game/next")
+@require_tutor_auth
+def advance_round():
+    """Tutor continues to next question."""
+    server = current_app.config.get("APP_SERVER")
+    if not server:
+        return jsonify({"error": "Server not initialised"}), 500
+    game = server.game_obj
+    success = game.advance_to_next_round()
+    return jsonify({"success": success})
 
 @bp.get("/students")
 @require_tutor_auth
