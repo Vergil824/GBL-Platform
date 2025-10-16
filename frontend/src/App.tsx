@@ -3,17 +3,19 @@ import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-d
 import './App.css';
 import CreateGamePage from './components/CreateGamePage'; // new creategame page
 import GameLobbyPage from './components/GameLobbyPage'; // new gamelobyy page
-import StudentGamePage from './components/StudentGamePage';
 import TutorDashBoard from './components/TutorDashBoard'; // new tutordashboard page
-import TutorLoginPage from './components/TutorLoginPage';
 import TutorDashboardPage from './components/TutorDashboardPage';
+import TutorLoginPage from './components/TutorLoginPage';
+import TutorQuestionPage from './components/TutorQuestionPage';
 import TutorReviewPage from './components/TutorReviewPage';
 
+import StudentAnswerPage from './components/StudentAnswerPage';
 import StudentEnterNamePage from './components/StudentEnterNamePage';
 import StudentEnterPinPage from './components/StudentEnterPinPage';
-import StudentLobbyPage from './components/StudentLobbyPage';
-import StudentReviewPage from './components/StudentReviewPage';
 import StudentLeaderboardPage from './components/StudentLeaderboardPage';
+import StudentLobbyPage from './components/StudentLobbyPage';
+import StudentQuestionPage from './components/StudentQuestionPage';
+import StudentWaitingPage from './components/StudentWaitingPage';
 
 import LeaderboardPage from './components/LeaderboardPage';
 import TutorLeaderboardPage from './components/TutorLeaderboardPage';
@@ -109,9 +111,12 @@ function App() {
         <Route path="/student" element={<StudentEnterPinPage />} />
         <Route path="/student/:pin" element={<StudentEnterNamePage />} />
         <Route path="/student/:pin/lobby" element={<StudentLobbyPage />} />
-        <Route path="/student/:pin/game" element={<StudentGamePage />} />
-        <Route path="/student/:pin/review" element={<StudentReviewPage />} />
         <Route path="/student/:pin/leaderboard" element={<StudentLeaderboardPage />} />
+        
+        {/* New Kahoot-style student flow pages */}
+        <Route path="/student/question" element={<StudentQuestionPage />} />
+        <Route path="/student/answer" element={<StudentAnswerPage />} />
+        <Route path="/student/waiting" element={<StudentWaitingPage />} />
 
         {/* Tutor URL - protected with authentication mechanism */}
         <Route path="/tutor" element={<TutorRoute />} />
@@ -136,6 +141,15 @@ function App() {
         />
 
         <Route
+          path="/tutor/question"
+          element={
+            <ProtectedRoute onLogout={handleTutorLogout}>
+              <TutorQuestionPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path="/tutor/game-dashboard"
           element={
             <ProtectedRoute onLogout={handleTutorLogout}>
@@ -143,6 +157,7 @@ function App() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/tutor/review"
           element={
@@ -151,6 +166,7 @@ function App() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/tutor/leaderboard"
           element={
@@ -159,6 +175,7 @@ function App() {
             </ProtectedRoute>
           }
         />
+        
         {/* Maybe remove wrapper to show leaderboard to all, not just tutor */}
         <Route
           path="/leaderboard"

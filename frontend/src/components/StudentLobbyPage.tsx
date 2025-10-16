@@ -1,24 +1,34 @@
+import { socket } from "@/lib/socket";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { getSocketObject } from "@/lib/SocketObject";
-import { WebsocketPayload } from "@/lib/WebsocketPayload";
-
 export default function StudentLobbyPage() {
+  const navigate = useNavigate();
   const { pin = "" } = useParams();
   const PIN = useMemo(() => pin.toUpperCase(), [pin]);
 
   const [players, setPlayers] = useState<string[]>([]);
   const [name, setName] = useState<string>("");
-  const navigate = useNavigate();
   const hasNavigated = useRef(false);
 
-  const handleStart = useCallback((initialPayload?: unknown) => {
+  const handleStart = useCallback((pmQnData?: any) => {
     if (hasNavigated.current) return;
     hasNavigated.current = true;
-    const state = initialPayload ? { initialPayload } : undefined;
-    navigate(`/student/${PIN}/game`, { replace: true, state });
-  }, [PIN, navigate]);
+    
+    const playerName = sessionStorage.getItem("student_name") || "Student";
+    
+    // Navigate to question page (READING phase) with PM_QN data
+    navigate('/student/question', {
+      replace: true,
+      state: {
+        playerName,
+        question: pmQnData?.qn,
+        questionMeta: pmQnData?.questionMeta || { index: 1, total: 1 },
+        readingTime: pmQnData?.time || 5,
+        issuedAt: pmQnData?.issuedAt || Date.now() / 1000,
+      }
+    });
+  }, [navigate]);
 
   useEffect(() => {
     const n = sessionStorage.getItem("student_name") || "";
@@ -31,28 +41,38 @@ export default function StudentLobbyPage() {
   }, [PIN, navigate]);
 
   useEffect(() => {
-    fetch("/api/lobby")
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data) => {
-        if (!Array.isArray(data?.players)) {
-          setPlayers([]);
-          return;
-        }
-        setPlayers(data.players.map((v: any) => String(v ?? "")));
-      })
-      .catch(() => setPlayers([]));
+    // Initial fetch + poll every second to ensure we see updates
+    const fetchPlayers = () => {
+      fetch("/api/lobby")
+        .then((res) => (res.ok ? res.json() : Promise.reject()))
+        .then((data) => {
+          if (!Array.isArray(data?.players)) {
+            setPlayers([]);
+            return;
+          }
+          setPlayers(data.players.map((v: any) => String(v ?? "")));
+        })
+        .catch(() => setPlayers([]));
+    };
+    
+    fetchPlayers(); // Initial fetch
+    const interval = setInterval(fetchPlayers, 1000); // Poll every second
+    
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
     const displayName = sessionStorage.getItem("student_name") || "";
     if (!displayName) return;
 
-    const sock = getSocketObject();
-
-    const handleSocket = (pload: WebsocketPayload) => {
-      if (pload.type === "LOBBY_UPDATE") {
+    const handleSocket = (rawData: any) => {
+      // Parse if string (socket.io sometimes sends as string)
+      const data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+      
+      // Backend sends message events with {type: '...', body: '...'}
+      if (data?.type === "LOBBY_UPDATE") {
         try {
-          const body = JSON.parse(pload.body || "{}");
+          const body = typeof data.body === 'string' ? JSON.parse(data.body) : data.body;
           const names = Array.isArray(body?.players) ? body.players : [];
           setPlayers(names.map((v: any) => String(v ?? "")));
         } catch {
@@ -61,17 +81,9 @@ export default function StudentLobbyPage() {
         return;
       }
 
-      if (pload.type === "HANDSHAKE") {
-        const body = JSON.parse(pload.body || "{}");
-        if (body?.success === false) {
-          navigate("/student", { replace: true });
-        }
-        return;
-      }
-
-      if (pload.type === "PM_QN") {
+      if (data?.type === "PM_QN") {
         try {
-          const body = JSON.parse(pload.body || "{}");
+          const body = typeof data.body === 'string' ? JSON.parse(data.body) : data.body;
           handleStart(body);
         } catch (error) {
           console.error("[Student] Failed to parse PM_QN payload", error);
@@ -80,13 +92,12 @@ export default function StudentLobbyPage() {
       }
     };
 
-    sock.on("message", handleSocket);
-    sock.send(new WebsocketPayload("HANDSHAKE", JSON.stringify({ pin: PIN, name: displayName })));
+    socket.on("message", handleSocket);
 
     return () => {
-      sock.off("message", handleSocket);
+      socket.off("message", handleSocket);
     };
-  }, [PIN, handleStart, navigate]);
+  }, [handleStart]);
 
   return (
     <div className="fixed inset-0 bg-gray-50 overflow-auto">

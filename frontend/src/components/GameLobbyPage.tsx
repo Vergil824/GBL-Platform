@@ -1,8 +1,6 @@
+import { socket } from '@/lib/socket'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-
-import { getSocketObject } from '@/lib/SocketObject'
-import { WebsocketPayload } from '@/lib/WebsocketPayload'
 
 /** Fallback PIN generator */
 function genPin(): string {
@@ -52,11 +50,13 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
   }, [state?.pin, serverPin])
 
   useEffect(() => {
+    // validate game PIN is still active;
     fetch('/api/session')
       .then(res => res.ok ? res.json() : Promise.reject())
       .then(data => data?.pin && setServerPin(String(data.pin)))
       .catch(() => {})
 
+    // fetch the updated list of players
     fetch('/api/lobby')
       .then(res => res.json())
       .then(data => {
@@ -68,18 +68,26 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
       })
       .catch(() => setPlayers([]))
 
-    const s = getSocketObject()
-    s.on('message', (payload: WebsocketPayload) => {
-      if (payload.type === 'LOBBY_UPDATE') {
-        const body = JSON.parse(payload.body || '{}')
-        if (Array.isArray(body?.players)) {
-          setPlayers(body.players.map((v: any) => String(v ?? '')))
+    const handleLobbyUpdate = (rawData: any) => {
+      // Parse if string (socket.io sometimes sends as string)
+      const data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+      
+      if (data?.type === 'LOBBY_UPDATE') {
+        try {
+          const body = typeof data.body === 'string' ? JSON.parse(data.body) : data.body
+          if (Array.isArray(body?.players)) {
+            setPlayers(body.players.map((v: any) => String(v ?? '')))
+          }
+        } catch (err) {
+          console.error('[GameLobby] Failed to parse LOBBY_UPDATE:', err)
         }
       }
-    })
+    }
+
+    socket.on('message', handleLobbyUpdate)
 
     return () => {
-      s.Close()
+      socket.off('message', handleLobbyUpdate)
     }
   }, [])
 
@@ -98,7 +106,9 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
 
     try {
       const token = localStorage.getItem('tutor_token') || ''
-      const res = await fetch('/api/tutor/game/start', {
+      
+      // Start the game loop
+      const startRes = await fetch('/api/tutor/game/start', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -109,11 +119,27 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
           answering_time: state?.answeringTime ?? 60,
         }),
       })
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data?.error || 'Failed to start game')
+      if (!startRes.ok) {
+        const data = await startRes.json().catch(() => ({}))
+        throw new Error(data?.detail || 'Failed to start game')
       }
-      navigate('/tutor/game-dashboard', { replace: true })
+
+      // Start the first question/Round
+      const nextRes = await fetch('/api/tutor/round/start-next', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+      })
+
+      if (!nextRes.ok) {
+        const errorData = await nextRes.json().catch(() => ({}))
+        throw new Error(errorData?.detail || "Failed to start the first question")
+      }
+
+      // Navigate to the question display page (AKA READING phase)
+      navigate('/tutor/question', { replace: true })
     } catch (err: any) {
       setStartError(err?.message || 'Failed to start game')
     } finally {
