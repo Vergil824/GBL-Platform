@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { SocketObject, getSocketObject } from '../lib/SocketObject'
+import { socket } from '../lib/socket'
 
 export default function StudentEnterNamePage() {
     const {pin = ''} = useParams()
@@ -23,36 +23,39 @@ export default function StudentEnterNamePage() {
     }, [PIN, navigate])
 
     // send a handshake message to the server
-    function sendHandshake(n:string) {
-        const sock = getSocketObject();
-        const onMsg = (raw: any) => {
-            try {
-                const payload = JSON.parse(String(raw))
-                if (payload?.type !== 'HANDSHAKE') return
-                const body = JSON.parse(payload.body || '{}')
-                if (body?.success) {
-                    sessionStorage.setItem('student_pin', PIN)
-                    sessionStorage.setItem('student_name', n)
-                    sock.off('message', onMsg)
-                    navigate(`/student/${PIN}/lobby`)
-                } else {
-                    const reason = body?.reason || 'unknown'
-                    if (reason === 'name_taken') setError('That name is already taken.')
-                    else if (reason === 'invalid_pin') setError('PIN is no longer valid.')
-                    else if (reason === 'no_session') setError('No active session.')
-                    else setError(`Failed to join: Try another name.`)
-                    sock.off('message', onMsg)
-                    setLoading(false)
-                }
-            } catch {
-                // ignore
+    async function sendHandshake(n: string) {
+        try {
+            console.log('[StudentEnterName] Calling sendHandshake...', { PIN, name: n });
+            
+            // Use simplified socket manager
+            await socket.sendHandshake(PIN, n)
+            
+            console.log('[StudentEnterName] Handshake successful!');
+            
+            // Success! Store in session storage
+            sessionStorage.setItem('student_pin', PIN)
+            sessionStorage.setItem('student_name', n)
+            
+            // Navigate to lobby
+            navigate(`/student/${PIN}/lobby`)
+        } catch (err: any) {
+            console.error('[StudentEnterName] Handshake error:', err);
+            
+            // Handle errors
+            const reason = err.message || 'unknown'
+            if (reason.includes('timeout')) {
+                setError('Connection timeout. Please check your connection and try again.')
+            } else if (reason.includes('name_taken') || reason.includes('name')) {
+                setError('That name is already taken.')
+            } else if (reason.includes('pin') || reason.includes('invalid')) {
+                setError('PIN is no longer valid.')
+            } else if (reason.includes('session') || reason.includes('no_session')) {
+                setError('No active session.')
+            } else {
+                setError(`Failed to join: ${reason}`)
             }
+            setLoading(false)
         }
-        sock.on('message', onMsg)
-        sock.send(JSON.stringify({
-            type: 'HANDSHAKE',
-            body: JSON.stringify({ pin: PIN, name: n })
-        }))
     }
 
     function handleSubmit(e: React.FormEvent) {

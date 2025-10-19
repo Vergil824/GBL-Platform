@@ -21,8 +21,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { QuestionTypeCombobox } from './QuestionTypeCombobox'
 import SelectedQuestionsPanel from './SelectedQuestionsPanel'
-import { useQuestions, type Banner, type MarkingCriterion, type McqItem, type PlainItem, type QType, type SelectedQuestion } from './useQuestions'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
+import { useQuestions, type Banner, type MarkingCriterion, type McqItem, type PlainItem, type QType, type SelectedQuestion } from './useQuestions'
 
 
 /** Compose banner classes by tone */
@@ -74,7 +74,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   const [correctAnswerIndex, setCorrectAnswerIndex] = useState<number>(0) // New state for correct answer index
   const [editingId, setEditingId] = useState<string | null>(null)
 
-  const [answeringTime, setAnsweringTime] = useState('150'); // default value is 150s
+  const [answeringTime, setAnsweringTime] = useState('60'); // default value is 150s
 
   // AI dialog states
   const [aiRequirements, setAiRequirements] = useState('')
@@ -133,7 +133,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
 
     try {
       const token = localStorage.getItem('tutor_token') || ''
-      const res = await fetch('/api/tutor/session/start', {
+      const res = await fetch('/api/tutor/session/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -141,12 +141,14 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
         },
         body: JSON.stringify({ pin, answering_time: Number(answeringTime)})
       })
+
       if (!res.ok) {
-        throw new Error("Failed to start session")
+        throw new Error("Failed to create game session.")
       }
-      navigate('/game-lobby', { state: { pin, sessionPayload } })
+
+      navigate('/game-lobby', { state: { pin, sessionPayload, answeringTime: Number(answeringTime) || 60 } })
     } catch {
-      setBanner({ text: 'Failed to start session. Try again.', tone: 'error' })
+      setBanner({ text: 'Failed to create game session. Try again.', tone: 'error' })
     }
   }
 
@@ -226,7 +228,8 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        setAiError((data as any)?.error || 'Failed to generate with AI.')
+        // FastAPI returns errors as {"detail": "message"}
+        setAiError((data as any)?.detail || 'Failed to generate with AI.')
         return
       }
 

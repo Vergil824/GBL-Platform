@@ -1,11 +1,18 @@
-from flask import Blueprint, jsonify, request, current_app
-from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+"""
+    Tutor-related REST endpoints.
+    Requires authentication via Bearer token.
+"""
+import asyncio
 import os
 import time
 import uuid
 import json as pyjson
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+from fastapi import APIRouter, Depends, HTTPException, Request, Header
 
+
+# Google AI generation dependencies
 try:
     from google import genai
     from google.genai import types as genai_types
@@ -13,15 +20,20 @@ except Exception:
     genai = None
     genai_types = None
 
-bp = Blueprint("tutor", __name__, url_prefix="/api/tutor")
+
+router = APIRouter(prefix="/api/tutor", tags=["tutor"])
 
 # Configuration
 TUTOR_KEY = os.getenv("TUTOR_KEY", "test-key")
 SECRET_KEY = os.getenv("SECRET_KEY") # flask secret key
 GOOGLE_CLOUD_API_KEY = os.getenv("GOOGLE_CLOUD_API_KEY") # google cloud api key
 
-_GENAI_CLIENT = None
+if not SECRET_KEY:
+    raise ValueError("SECRET_KEY must be set.")
 
+serialiser = URLSafeTimedSerializer(SECRET_KEY)
+
+_GENAI_CLIENT = None
 # Client (initialized immediately at module load, not lazy)
 if genai is not None and GOOGLE_CLOUD_API_KEY:
     try:
@@ -29,133 +41,449 @@ if genai is not None and GOOGLE_CLOUD_API_KEY:
     except Exception as e:
         print(f"[TUTOR] WARNING: GenAI client immediate init failed: {type(e).__name__}: {e}")
 
-if not SECRET_KEY:
-    raise ValueError("SECRET_KEY must be set.")
 
-serialiser = URLSafeTimedSerializer(SECRET_KEY)
+# === Authentication ===
 
-def verify_tutor_token():
-    """Verify the tutor auth token"""
-    auth_header = request.headers.get('Authorization')
-    if not auth_header or not auth_header.startswith('Bearer '):
-        return False
+async def verify_tutor_token(authorization: Optional[str] = Header(None)):
+    """
+        FastAPI dependency to verify tutor auth token.
+        Raises HTTPException if token is invalid.
+    """
+
+    if not authorization or not authorization.startswith('Bearer '):
+        raise HTTPException(status_code=401, detail="Unauthorized - Invalid or expired token")
     
-    token = auth_header.split(' ')[1]
+    token = authorization.split(' ')[1]
     try:
-        # Token will expire after 8 hours for now
-        serialiser.loads(token, max_age=28800) # 28800 seconds = 8 hours
+        serialiser.loads(token, max_age=28800) # 8 hours
         return True
     except (BadSignature, SignatureExpired):
-        return False
+        raise HTTPException(status_code=401, detail="Unauthorized - Invalid or expired token")
 
 
-def require_tutor_auth(f):
-    """Decorator for requiring the tutor authentication."""
-    def decorated(*args, **kwargs):
-        if not verify_tutor_token():
-            return jsonify({"error": "Unauthorized - Invalid or expired token"}), 401
-        return f(*args, **kwargs)
-    decorated.__name__ = f.__name__
-    return decorated
+def get_game_from_request(request: Request):
+    """Helper to get game object from the app state"""
+    return request.app.state.game_obj
 
 
-@bp.post('/authenticate')
-def authenticate():
-    """Authenticate tutor with the key and return JWT token."""
-    data = request.get_json() or {}
+@router.post('/authenticate')
+async def authenticate(data: Dict[str, Any]):
+    """
+        Authenticate tutor with the key and return JWT token.
+        No auth required for this endpoint.
+    """
+    
     tutor_key = data.get('tutor_key')
-
+    
     if not tutor_key:
-        return jsonify({"error": "Tutor key is required"}), 400
+        raise HTTPException(status_code=400, detail="Tutor key is required")
     
     if tutor_key == TUTOR_KEY:
-        # Generate a JWT token for 8 hours
         token = serialiser.dumps({'role': 'tutor'})
-        return jsonify({
+        return {
             "token": token,
             "message": "Authenticated successfully",
             "expires_in": 28800
-        })
+        }
     
-    return jsonify({"error": "Invalid tutor key"}), 401
+    raise HTTPException(status_code=401, detail="Invalid tutor key")
 
 
-@bp.post('/verify')
-def verify():
+@router.post('/verify')
+async def verify(authorization: Optional[str] = Header(None)):
     """Verify tutor token validity"""
-    if verify_tutor_token():
-        return jsonify({"valid": True})
-    return jsonify({"valid": False}), 401
+
+    try:
+        await verify_tutor_token(authorization)
+        return {"valid": True}
+    except HTTPException:
+        raise HTTPException(status_code=401, detail={"valid": False})
 
 
-"""
-All these data right now are just placeholders for
-testing the game connectivity and student view vs. tutor view.
-"""
+# ==== Authenticated Endpoints ===
 
-@bp.get('/')
-@require_tutor_auth
-def tutor_homepage():
+@router.get('/')
+async def tutor_homepage(_: bool = Depends(verify_tutor_token)):
     """Tutor dashboard data"""
-    return jsonify({
+    return {
         "role": "tutor",
         "session_pin": None,
         "active_sessions": [],
         "connected_students": 0
-    })
+    }
 
-@bp.post("/session/start")
-@require_tutor_auth
-def start_session():
+
+@router.post("/session/create")
+async def create_game_session(
+    data: Dict[str, Any], 
+    request: Request,
+     _: bool = Depends(verify_tutor_token)
+):
     """Starts or resets a session with a provided pin"""
-    data = request.get_json() or {}
+
+    game = get_game_from_request(request)
+
     pin = data.get("pin")
     answering_time = data.get("answering_time")
+
     if not pin or not isinstance(pin, str) or len(pin) != 6:
-        return jsonify({"error": "PIN must be a 6-character string"}), 400
+        raise HTTPException(status_code=400, detail="PIN must be a 6-character string")
     
-    server = current_app.config.get("APP_SERVER")
-    if not server:
-        return jsonify({"error": "Server not initialised"}), 500
-    
-    server.game_obj.start_session(pin, answering_time=answering_time)
+    game.create_game_session(pin, answering_time=answering_time)
 
-    return jsonify({
-        "message": "Session started",
+    return {
+        "message": "Game session created",
         "pin": pin
-    })
+    }
 
-@bp.post("/session/stop")
-@require_tutor_auth
-def stop_session():
-    """Stops a session"""
-    # Clear the PIN to disable joining
-    server = current_app.config.get("APP_SERVER")
-    if server:
-        server.game_obj.stop_session()
 
-    return jsonify({
-        "message": "Session stopped"
-    }) 
+@router.post("/session/stop")
+async def stop_session(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """Stops current game session"""
+    game = get_game_from_request(request)
 
-@bp.get("/students")
-@require_tutor_auth
-def get_connected_students():
-    """Shows a list of connected students"""
-    server = current_app.config.get("APP_SERVER")
+    if game:
+        game.stop_game_session()
+
+    return { "message": "Game session stopped" } 
+
+
+@router.post("/game/start")
+async def start_game(
+    data: Dict[str, Any],
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """Configures game session and starts the game with questions."""
+    
+    game = get_game_from_request(request)
+
+    session_payload = data.get("sessionPayload") or {}
+    answering_time = data.get("answering_time")
+
+    if not isinstance(session_payload, dict):
+        raise HTTPException(status_code=400, detail="sessionPayload must be an dictionary object")
+
+    # Stop any existing game
+    if game._game_active:
+        await game.stop_game()
+    
+    # configure game session with questions
+
+    game.configure_game_session(session_payload, answering_time=answering_time)
+    
+    # Load gamemode
+    from deathbypm.GameMode import DeathByPM
+    gamemode = DeathByPM([], game)
+    game.load_gamemode(gamemode)
+
+    # start async game loop
+    await game.start_game()
+
+    return { "started": True }
+
+
+@router.get("/game/state")
+async def get_game_state(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """Returns the current round state for tutor dashboard."""
+
+    game = get_game_from_request(request)
+
+    if not game:
+        raise HTTPException(status_code=500, detail="Server not initialised")
+    
+    state = game.get_round_state()
+    if not state:
+        return { "active": False }
+
+    return {
+        "active": True,
+        **state,
+    }
+
+
+@router.get("/students")
+async def get_connected_students(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """Shows a list of connected students (legacy endpoint)"""
+    game = get_game_from_request(request)
     names = []
-    if server:
+
+    if game:
         try:
-            names = server.game_obj.get_player_names()
+            names = game.get_player_names()
         except Exception:
             names = []
     
-    return jsonify({
+    return {
         "students": [
             {"id": i + 1, "name": n, "connected_at": "2024-01-01T10:00:00Z"}
             for i, n in enumerate(names)
         ]
-    })
+    }
+
+
+@router.post("/round/show-results")
+async def show_results(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """
+        Tutor clicks 'Show Results' button.
+        Advances round from WAITING_FOR_TUTOR to RESULTS phase.
+    """
+    game = get_game_from_request(request)
+
+    if not game or not game.handler or not game.handler.current_round:
+        raise HTTPException(status_code=400, detail="No active round")
+
+    round_obj = game.handler.current_round
+
+    if round_obj.round_state != "WAITING_FOR_TUTOR":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot show results from phase: {round_obj.round_state}"
+        )
+    
+    # Signal round to advance
+    round_obj.tutor_show_results()
+
+    return {
+        "success": True,
+        "phase": "RESULTS",
+        "message": "Advancing to results phase"
+    }
+
+
+@router.post("/round/next")
+async def next_question(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """
+        Tutor clicks 'Next Question' button.
+        Signals that the current round should complete and prepares for next.
+    """
+    game = get_game_from_request(request)
+
+    if not game or not game.handler or not game.handler.current_round:
+        raise HTTPException(status_code=400, detail="No active round")
+    
+    round_obj = game.handler.current_round
+
+    if round_obj.round_state != "RESULTS":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot advance from phase: {round_obj.round_state}"
+        )
+    
+    # Signal round to complete (will be disposed)
+    round_obj.tutor_next_question()
+
+    return {
+        "success": True,
+        "message": "Round will end, waiting for tutor to start next question"
+    }
+
+
+@router.post("/round/start-next")
+async def start_next_question(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """
+        Tutor explicitly starts the next question.
+        Called after tutor clicks 'Next Question' and is ready to show it.
+    """
+    game = get_game_from_request(request)
+
+    if not game:
+        raise HTTPException(status_code=500, detail="Game not initialized")
+    
+    if not game.handler:
+        raise HTTPException(status_code=400, detail="No game handler")
+    
+    # Wait for previous round to be fully disposed
+    # Give it a moment for the round to complete and game loop to clean up
+    max_wait = 50  # 50 * 0.2s = 10 seconds
+    wait_count = 0
+    
+    while game.handler.current_round and wait_count < max_wait:
+        await asyncio.sleep(0.2)
+        wait_count += 1
+        
+        # Check if round is stuck (not disposable after multiple attempts)
+        if wait_count > 5 and game.handler.current_round and not game.handler.current_round.can_dispose():
+            raise HTTPException(status_code=400, detail="Round is still active and cannot be disposed")
+    
+    if game.handler.current_round:
+        # Timeout waiting for disposal - force cleanup
+        print(f"[start-next] WARNING: Forcing round disposal after timeout")
+        game.handler.current_round = None
+
+    # Check if there are more questions
+    if not game.peek_next_question():
+        raise HTTPException(status_code=400, detail="No more questions available")
+    
+    # Start the next round
+    await game.handler.try_start_round()
+    
+    # Get the actual question index from the round's metadata
+    current_index = 0
+    if game.handler.current_round and hasattr(game.handler.current_round, 'question_meta'):
+        current_index = game.handler.current_round.question_meta.get('index', game._question_pointer)
+
+    return {
+        "success": True,
+        "message": "Next question started",
+        "question_index": current_index
+    }
+
+
+@router.post("/game/end")
+async def end_game(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """
+        Tutor clicks 'End Game' button.
+        Immediately stops the game and cleans up session.
+    """
+    game = get_game_from_request(request)
+
+    if not game:
+        raise HTTPException(status_code=500, detail="Game not initialized")
+
+    # Force end current round if exists
+    if game.handler and game.handler.current_round:
+        game.handler.current_round.tutor_force_end()
+    
+    # Stop game loop
+    await game.stop_game()
+
+    # Clean up session
+    game.stop_game_session()
+
+    # Broadcast to all players
+    from app.WebsocketPayload import WebsocketPayload
+    end_msg = WebsocketPayload("GAME_ENDED", pyjson.dumps({
+        "reason": "tutor_ended",
+        "message": "Tutor ended the game"
+    }))
+    await game.send_to_all(end_msg)
+    
+    return {
+        "success": True,
+        "message": "Game ended successfully"
+    }
+
+
+@router.get("/game/review")
+async def get_review_state(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """Return current review payload."""
+    game = get_game_from_request(request)
+
+    if not game:
+        raise HTTPException(status_code=500, detail="Server not initialised")
+    
+    
+    state = game.get_review_state()
+    return state
+
+
+@router.post("/game/review/navigate")
+async def navigate_review(
+    data: Dict[str, Any],
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """Advance or set the current review pointer."""
+    game = get_game_from_request(request)
+
+    if not game:
+        raise HTTPException(status_code=500, detail="Server not initialised")
+
+    moved = False
+    if isinstance(data.get("index"), int):
+        moved = game.set_review_index(int(data["index"]))
+    else:
+        action = str(data.get("action") or "").lower()
+        if action in ("next", "forward"):
+            moved = game.move_review_index(1)
+        elif action in ("previous", "prev", "back"):
+            moved = game.move_review_index(-1)
+        elif action == "reset":
+            moved = game.set_review_index(0)
+        else:
+            raise HTTPException(status_code=400, detail="Invalid action")
+    
+    state = game.get_review_state()
+    return { "success": moved, **state }
+
+
+@router.post("/game/leaderboard")
+async def show_leaderboard(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """Broadcast the leaderboard state."""
+    game = get_game_from_request(request)
+
+    if not game:
+        raise HTTPException(status_code=500, detail="Server not initialised")
+
+    state = game.get_round_state() or {}
+    raw_meta = state.get("questionMeta") if isinstance(state, dict) else {}
+    total_questions = len(getattr(game, "session_questions", []))
+    pointer = getattr(game, "_question_pointer", 0)
+
+    if not isinstance(raw_meta, dict):
+        raw_meta = {}
+
+    index = raw_meta.get("index") if isinstance(raw_meta.get("index"), int) else pointer
+    total = raw_meta.get("total") if isinstance(raw_meta.get("total"), int) else total_questions
+    questions_remaining = max(total - index, 0)
+
+    meta = dict(raw_meta)
+    meta["index"] = index
+    meta["total"] = total
+
+    payload = {
+        "active": True,
+        "questionMeta": meta,
+        "entries": [],
+        "summary": {},
+        "remaining": questions_remaining,
+    }
+
+    game.set_leaderboard_state(payload)
+    return { "success": True, **payload }
+
+
+@router.post("/game/next")
+async def advance_round(
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """Tutor continues to next question."""
+    game = get_game_from_request(request)
+
+    if not game:
+        raise HTTPException(status_code=500, detail="Server not initialised")
+    
+    success = game.advance_to_next_round()
+    return { "success": success }
 
 
 def _build_free_response_prompt(requirements: str, difficulty: str | None) -> str:
@@ -353,13 +681,15 @@ def _call_genai(prompt: str) -> str:
     return "".join(text_out).strip()
 
 
-@bp.post('/ai/generate')
-@require_tutor_auth
-def ai_generate():
+@router.post('/ai/generate')
+async def ai_generate(
+    data: Dict[str, Any],
+    _: bool = Depends(verify_tutor_token)
+):
     """Generate a question via Google GenAI (Free Response or MCQ)."""
     req_id = uuid.uuid4().hex[:12]
     t0 = time.time()
-    req = request.get_json() or {}
+    req = data
 
     qtype = str(req.get("type", "")).strip().lower()
     requirements = req.get("requirements")
@@ -367,16 +697,16 @@ def ai_generate():
     options_count = int(req.get("optionsCount", 4) or 4)
 
     if qtype not in ("plain", "mcq"):
-        return jsonify({"error": "Invalid type; must be 'plain' or 'mcq'"}), 400
+        raise HTTPException(status_code=400, detail="Invalid type; must be 'plain' or 'mcq'")
     if not requirements or not isinstance(requirements, str):
-        return jsonify({"error": "'requirements' is required"}), 400
+        raise HTTPException(status_code=400, detail="'requirements' is required")
     if qtype == "mcq":
         if options_count < 2 or options_count > 6:
-            return jsonify({"error": "'optionsCount' must be between 2 and 6"}), 400
+            raise HTTPException(status_code=400, detail="'optionsCount' must be between 2 and 6")
 
     if not GOOGLE_CLOUD_API_KEY:
-        current_app.logger.error("[ai.generate] config_error request_id=%s missing_api_key", req_id)
-        return jsonify({"error": "config_error: GOOGLE_CLOUD_API_KEY missing"}), 500
+        print(f"[ai.generate] config_error request_id={req_id} missing_api_key")
+        raise HTTPException(status_code=500, detail="config_error: GOOGLE_CLOUD_API_KEY missing")
 
     try:
         # Prompt build timing
@@ -404,36 +734,15 @@ def ai_generate():
             normalized = _normalize_mcq(payload, options_count)
 
         latency_ms = int((time.time() - t0) * 1000)
-        current_app.logger.info(
-            "[ai.generate] ok request_id=%s type=%s latency_ms=%d prompt_ms=%d model_ms=%d parse_ms=%d raw_len=%d",
-            req_id,
-            qtype,
-            latency_ms,
-            prompt_ms,
-            model_ms,
-            parse_ms,
-            len(raw or ""),
-        )
-        return jsonify(normalized)
+        print(f"[ai.generate] ok request_id={req_id} type={qtype} latency_ms={latency_ms} prompt_ms={prompt_ms} model_ms={model_ms} parse_ms={parse_ms} raw_len={len(raw or "")}")
+
+        return normalized
 
     except pyjson.JSONDecodeError:
         latency_ms = int((time.time() - t0) * 1000)
-        current_app.logger.warning(
-            "[ai.generate] bad_json request_id=%s type=%s latency_ms=%d",
-            req_id,
-            qtype,
-            latency_ms,
-        )
-        return jsonify({"error": "AI returned non-JSON output"}), 500
+        print(f"[ai.generate] bad_json request_id={req_id} type={qtype} latency_ms={latency_ms}")
+        raise HTTPException(status_code=500, detail="AI returned non-JSON output")
     except Exception as e:
         latency_ms = int((time.time() - t0) * 1000)
-        current_app.logger.error(
-            "[ai.generate] error request_id=%s type=%s latency_ms=%d err=%s",
-            req_id,
-            qtype,
-            latency_ms,
-            type(e).__name__,
-            
-            extra={"stack":True}
-        )
-        return jsonify({"error": "ai_error", "code": type(e).__name__}), 500
+        print(f"[ai.generate] error request_id={req_id} type={qtype} latency_ms={latency_ms} err={type(e).__name__}")
+        raise HTTPException(status_code=500, detail=f"ai_error: {type(e).__name__}")

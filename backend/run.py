@@ -1,20 +1,17 @@
-from app import FlaskServer
-import signal
+import uvicorn
+import os
 
 
 host = "0.0.0.0"
-port = 45231
-
-print(f"Starting Flask-SocketIO server on http://{host}:{port}")
-server = FlaskServer(host, port)
-
-
-def handle_signal(sig, frame):
-    print('\nShutting down flask-socketio server...')
-    server.socketio.stop() # let eventlet/gevent stop
+port = int(os.getenv("PORT", 45231))
 
 
 if __name__ == "__main__":
-    signal.signal(signal.SIGINT, handle_signal)
-    signal.signal(signal.SIGTERM, handle_signal)
-    server.run()
+    print(f"Starting backend server on http://{host}:{port}")
+    uvicorn.run(
+        "app.main:socket_app",
+        host=host,
+        port=port,
+        reload=True,
+        log_level="info"
+    )

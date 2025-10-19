@@ -30,7 +30,8 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
                 localStorage.setItem('tutor_token', data.token)
                 onLogin()
             } else {
-                setError(data.error || 'Invalid tutor key')
+                // FastAPI returns errors as {"detail": "message"}
+                setError(data.detail || 'Invalid tutor key')
             }
         } catch (err) {
             setError('Authentication failed. Please try again.')

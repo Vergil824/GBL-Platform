@@ -1,0 +1,5 @@
+fastapi[standard]
+uvicorn[standard]
+python-socketio
+python-jose[cryptography]
+redis

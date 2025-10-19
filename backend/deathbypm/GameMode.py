@@ -4,11 +4,11 @@ from game import GameMode
 from .Round import PMRound
 
 # Config constants
-READING_TIME:float = 15
-ANSWERING_TIME:float = 150
-RESULTS_TIME:float = 20
+READING_TIME:float = 0
+ANSWERING_TIME:float = 60
+RESULTS_TIME:float = 5
 
-class QuestionType(enum):
+class QuestionType(enum.Enum):
     LONG_ANSWER = enum.auto()
     MCQ = enum.auto()
     RANKING = enum.auto()
@@ -72,7 +72,27 @@ class DeathByPM(GameMode):
     
     @typing.override
     def create_round(self) -> PMRound:
-        ret_val = PMRound(self.parent, [], reading_time = READING_TIME, answering_time = ANSWERING_TIME, results_time = RESULTS_TIME)
+        bundle = self.parent.get_next_question_bundle()
+        if not bundle:
+            return None
+        players = list(self.parent.player_list.players)
+        if not players:
+            # rewind pointer so question can be used when players arrive
+            self.parent._question_pointer = max(self.parent._question_pointer - 1, 0)
+            return None
+        question_payload = bundle.get("question")
+        question_meta = bundle.get("meta", {})
+        answering_time = self.parent.answering_time or ANSWERING_TIME
+        ret_val = PMRound(
+            self.parent.handler,
+            players,
+            reading_time=READING_TIME,
+            answering_time=answering_time,
+            results_time=RESULTS_TIME,
+            question_payload=question_payload,
+            question_meta=question_meta,
+        )
+        return ret_val
         
     @typing.override
     def on_start(self):

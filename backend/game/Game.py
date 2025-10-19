@@ -117,6 +117,15 @@ class Game:
 
         self.pin = None # Set only when tutor creates a new game session (Create Game)
         self.answering_time = None
+        self.session_payload = {}
+        self.session_questions = []
+        self._question_pointer = 0
+        self.round_state_snapshot = None
+        self.review_payload = []
+        self.review_index = 0
+        self.leaderboard_payload = None
+        self.review_payload:list[dict] = []
+        self.review_index:int = 0
     
     
     def start_session(self, pin:str, answering_time: int | None = None):
@@ -128,6 +137,12 @@ class Game:
         self.player_list = PlayerList()
         self.pin = pin
         self.answering_time = answering_time
+        self.session_payload = {}
+        self.session_questions = []
+        self._question_pointer = 0
+        self.round_state_snapshot = None
+        self.review_payload = []
+        self.review_index = 0
 
 
     def _broadcast_lobby(self):
@@ -276,7 +291,9 @@ class Game:
             
             If this game instance already has a loaded gamemode then it will end the existing game mode
         '''
-        pass
+        self.loaded_gamemode = to_load
+        self.handler._load_gamemode(to_load)
+        to_load.on_start()
     
 
     def start_game(self):
@@ -292,7 +309,15 @@ class Game:
         self._game_active = False
         if join and self.game_thread and self.game_thread.is_alive():
             self.game_thread.join(timeout=2.0)
-    
+        if hasattr(self.handler, "current_round"):
+            self.handler.current_round = None
+        self.round_state_snapshot = None
+        self.review_payload = []
+        self.review_index = 0
+        self.leaderboard_payload = None
+        self.broadcast_review_state()
+        self.clear_leaderboard_state(broadcast=False)
+
 
     def _game_thread(self):
         while self._game_active:
@@ -308,4 +333,170 @@ class Game:
         '''
         self.player_list = PlayerList()
         self.pin = None
+        self.round_state_snapshot = None
+        self.review_payload = []
+        self.review_index = 0
+        self.broadcast_review_state()
+        self.clear_leaderboard_state(broadcast=False)
         self._broadcast_lobby()
+
+    # --- Extended helpers for session/round management ---
+    def configure_session(self, payload:dict, answering_time: int | None = None):
+        self.session_payload = payload or {}
+        questions = self.session_payload.get("questions") or []
+        if not isinstance(questions, list):
+            questions = []
+        self.session_questions = questions
+        self._question_pointer = 0
+        if answering_time is not None:
+            self.answering_time = answering_time
+        if self.answering_time is None:
+            self.answering_time = self.session_payload.get("answering_time", 60)
+        self.round_state_snapshot = None
+        self.review_payload = []
+        self.review_index = 0
+        self.broadcast_review_state()
+        self.clear_leaderboard_state(broadcast=False)
+
+    def get_next_question_bundle(self):
+        total = len(self.session_questions)
+        if self._question_pointer >= total:
+            return None
+        entry = self.session_questions[self._question_pointer]
+        self._question_pointer += 1
+        meta = {
+            "index": self._question_pointer,
+            "total": total
+        }
+        return {
+            "question": entry,
+            "meta": meta
+        }
+
+    def _augment_round_snapshot(self, snapshot:dict | None):
+        if not snapshot:
+            return None
+        snapshot = dict(snapshot)
+        total_players = len(self.player_list.players)
+        answered_names = set(snapshot.get("answeredNames") or [])
+        answered_ids = set(snapshot.get("answeredIds") or [])
+        statuses = []
+        for player in self.player_list.players:
+            display_name = player.display_name or "Player"
+            statuses.append({
+                "name": display_name,
+                "submitted": (player.display_name in answered_names) or (player.ID in answered_ids)
+            })
+        snapshot["totalPlayers"] = total_players
+        snapshot["statuses"] = statuses
+        return snapshot
+
+    def update_round_state(self, snapshot:dict | None):
+        if snapshot is None:
+            self.round_state_snapshot = None
+            return
+        augmented = self._augment_round_snapshot(snapshot)
+        self.round_state_snapshot = augmented
+
+    def get_round_state(self):
+        current = self.round_state_snapshot
+        round_obj = getattr(self.handler, "current_round", None)
+        if round_obj is not None:
+            builder = getattr(round_obj, "get_state_snapshot", None)
+            if callable(builder):
+                try:
+                    built = builder()
+                    augmented = self._augment_round_snapshot(built)
+                    if augmented:
+                        current = augmented
+                        self.round_state_snapshot = augmented
+                except Exception:
+                    pass
+        return current
+
+    # --- Review helpers ---
+    def update_review_payload(self, payload:list[dict] | None):
+        if payload:
+            self.review_payload = list(payload)
+            self.review_index = 0
+        else:
+            self.review_payload = []
+            self.review_index = 0
+        self.broadcast_review_state()
+        self.clear_leaderboard_state(broadcast=False)
+
+    def clear_review_state(self):
+        self.review_payload = []
+        self.review_index = 0
+        self.broadcast_review_state()
+
+    def set_review_index(self, index:int) -> bool:
+        if not self.review_payload:
+            return False
+        total = len(self.review_payload)
+        index = max(0, min(index, total - 1))
+        if index != self.review_index:
+            self.review_index = index
+            self.broadcast_review_state()
+        return True
+
+    def move_review_index(self, delta:int) -> bool:
+        if not self.review_payload:
+            return False
+        return self.set_review_index(self.review_index + delta)
+
+    def get_review_state(self) -> dict:
+        total = len(self.review_payload)
+        current = self.review_payload[self.review_index] if total else None
+        return {
+            "responses": self.review_payload,
+            "index": self.review_index if total else 0,
+            "total": total,
+            "current": current,
+        }
+
+    def broadcast_review_state(self):
+        try:
+            total = len(self.review_payload)
+            payload = {
+                "index": self.review_index if total else 0,
+                "total": total,
+                "response": self.review_payload[self.review_index] if total else None,
+            }
+            self.parent.send_to_all(WebsocketPayload("PM_REVIEW", json.dumps(payload)))
+        except Exception:
+            pass
+
+    # --- Leaderboard helpers ---
+    def set_leaderboard_state(self, payload:dict | None):
+        self.leaderboard_payload = payload or {}
+        self.broadcast_leaderboard_state()
+
+    def clear_leaderboard_state(self, broadcast:bool = True):
+        self.leaderboard_payload = None
+        if broadcast:
+            self.broadcast_leaderboard_state()
+
+    def get_leaderboard_state(self) -> dict | None:
+        return self.leaderboard_payload
+
+    def broadcast_leaderboard_state(self):
+        payload = self.leaderboard_payload
+        if payload is None:
+            payload = {"active": False}
+        try:
+            self.parent.send_to_all(WebsocketPayload("PM_LEADERBOARD", json.dumps(payload)))
+        except Exception:
+            pass
+
+    def advance_to_next_round(self) -> bool:
+        current = getattr(self.handler, "current_round", None)
+        if not current:
+            return False
+        self.clear_leaderboard_state(broadcast=False)
+        self.clear_review_state()
+        try:
+            current.dispose()
+            return True
+        except Exception:
+            return False

@@ -1,6 +1,3 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-
 // harcoded values, need implementation in
 const leaderboardData = [
   { rank: 1, name: 'Player 1', score: 1500 },
@@ -14,8 +11,6 @@ const leaderboardData = [
 ];
 
 export default function LeaderboardPage() {
-  const navigate = useNavigate();
-
   return (
     <div className="min-h-screen bg-sky-400">
       <header className="border-b-2 bg-white/30 bg-white border-b px-8 py-6">
