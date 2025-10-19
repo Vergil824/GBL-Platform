@@ -32,7 +32,7 @@ async def get_lobby(request: Request):
         return {"players": []}
     
     try:
-        names = game.get_player_names()
+        names = await game.player_list.list_names()
     except Exception:
         names = []
     

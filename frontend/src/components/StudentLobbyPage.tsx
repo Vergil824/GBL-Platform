@@ -100,8 +100,8 @@ export default function StudentLobbyPage() {
   }, [handleStart]);
 
   return (
-    <div className="fixed inset-0 bg-gray-50 overflow-auto">
-      <header className="bg-white border-b px-8 py-6 sticky top-0 z-10">
+    <div className="fixed inset-0 bg-yellow-300 overflow-auto">
+      <header className="border-b-2 bg-white/30 px-8 py-6 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto flex justify-between">
           <div className="font-semibold text-gray-800">Waiting for host to start game...</div>
           <div className="text-sm text-gray-500">
@@ -110,14 +110,19 @@ export default function StudentLobbyPage() {
         </div>
       </header>
       <main className="max-w-4xl mx-auto p-8">
-        <div className="rounded-2xl border bg-white p-6">
-          <div className="text-xl font-semibold mb-4 text-gray-800">Peers connected</div>
-          <div className="space-y-2">
+        <div className="border-6 border-black border bg-cyan-200 p-6 shadow-[8px_8px_0px_0px_#000]">
+          
+          <div className="text-3xl uppercase font-bold mb-4 text-black-800">Connected Students ({players.length})</div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {players.length === 0 ? (
               <div className="text-gray-500">Waiting for other students...</div>
             ) : (
               players.map((n) => (
-                <div key={n} className="p-3 bg-gray-50 rounded-lg text-gray-800">
+                <div key={n.charAt(0)} className="w-40 h-30 flex flex-col items-center justify-center p-3 bg-gray-50 border-4 border-black text-gray-800">
+                  <div className="w-12 h-12 flex items-center justify-center justify-center bg-black text-white uppsercase mx-auto mb-3 
+                  font-black text-xl border-2 border-black">
+                  {n.charAt(0)}
+                </div>
                   {n}
                 </div>
               ))
