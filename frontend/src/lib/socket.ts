@@ -13,6 +13,7 @@ class SocketManager {
   private constructor() {
     // Connect to FastAPI backend
     this.socket = io(BACKEND_URL, {
+      path: "/socket.io",
       transports: ['websocket', 'polling'],
       autoConnect: true,
     });
@@ -199,4 +200,3 @@ class SocketManager {
 
 // Export singleton instance
 export const socket = SocketManager.getInstance();
-

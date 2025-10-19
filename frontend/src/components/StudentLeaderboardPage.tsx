@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { getSocketObject } from "@/lib/SocketObject";
-import type { WebsocketPayload } from "@/lib/WebsocketPayload";
+import { socket } from "@/lib/socket";
 
 type LeaderboardState = {
   active?: boolean;
@@ -20,10 +19,15 @@ const emptyLeaderboard: LeaderboardState = {
   remaining: 0,
 };
 
-function parseLeaderboard(payload: WebsocketPayload): LeaderboardState | null {
+interface SocketMessage {
+  type: string;
+  body?: unknown;
+}
+
+function parseLeaderboard(payload: SocketMessage): LeaderboardState | null {
   if (payload.type !== "PM_LEADERBOARD") return null;
   try {
-    return JSON.parse(payload.body || "{}") || {};
+    return JSON.parse((payload.body as string) || "{}") || {};
   } catch {
     return null;
   }
@@ -88,8 +92,7 @@ export default function StudentLeaderboardPage() {
   }, []);
 
   useEffect(() => {
-    const socket = getSocketObject();
-    function onMessage(payload: WebsocketPayload) {
+    function onMessage(payload: SocketMessage) {
       if (payload.type === "PM_QN") {
         navigate(`/student/${PIN}/game`, { replace: true });
         return;

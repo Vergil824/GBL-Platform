@@ -12,6 +12,8 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from fastapi import APIRouter, Depends, HTTPException, Request, Header
 
 
+from app.config import settings
+
 # Google AI generation dependencies
 try:
     from google import genai
@@ -24,9 +26,9 @@ except Exception:
 router = APIRouter(prefix="/api/tutor", tags=["tutor"])
 
 # Configuration
-TUTOR_KEY = os.getenv("TUTOR_KEY", "test-key")
-SECRET_KEY = os.getenv("SECRET_KEY") # flask secret key
-GOOGLE_CLOUD_API_KEY = os.getenv("GOOGLE_CLOUD_API_KEY") # google cloud api key
+TUTOR_KEY = settings.tutor_key
+SECRET_KEY = settings.secret_key
+GOOGLE_CLOUD_API_KEY = settings.google_cloud_api_key
 
 if not SECRET_KEY:
     raise ValueError("SECRET_KEY must be set.")
