@@ -1,9 +1,7 @@
-flask
-flask-socketio
-eventlet
-sqlalchemy
-alembic
-pydantic
-itsdangerous
-python-dotenv
-google-genai
+fastapi[standard]
+uvicorn[standard]
+python-socketio
+python-jose[cryptography]
+redis
+pydantic-settings
+starlette

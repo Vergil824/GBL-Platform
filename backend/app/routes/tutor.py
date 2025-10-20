@@ -29,6 +29,7 @@ router = APIRouter(prefix="/api/tutor", tags=["tutor"])
 TUTOR_KEY = settings.tutor_key
 SECRET_KEY = settings.secret_key
 GOOGLE_CLOUD_API_KEY = settings.google_cloud_api_key
+GOOGLE_APPLICATION_CREDENTIALS = settings.google_application_credentials
 
 if not SECRET_KEY:
     raise ValueError("SECRET_KEY must be set.")
@@ -208,11 +209,8 @@ async def start_game(
     # configure game session with questions
 
     game.configure_game_session(session_payload, answering_time=answering_time)
-    
-    # Load gamemode
-    from deathbypm.GameMode import DeathByPM
-    gamemode = DeathByPM([], game)
-    game.load_gamemode(gamemode)
+
+    game.init_handler()
 
     # start async game loop
     await game.start_game()

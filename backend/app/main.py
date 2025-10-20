@@ -37,6 +37,9 @@ async def lifespan(app: FastAPI):
     from app.fastapi_game import FastAPIGame
     game_obj = FastAPIGame(sio, app)
 
+    from app.ai_contract import VertexAI
+    game_obj.ai_instance = VertexAI()
+
     # Register socket handlers
     from app.sockets import register_socket_handlers
     register_socket_handlers(sio, game_obj)
