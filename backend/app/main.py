@@ -1,66 +1,37 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import socketio
 import uvicorn
 from dotenv import load_dotenv
-import os
 
-from app.WebsocketPayload import WebsocketPayload
-import game
+from app.config import settings
 
 
 load_dotenv()
 
+# Build a concrete list of allowed origins for both CORS and Socket.IO
+allowed_origins = [str(o) for o in settings.cors_origins]
+if "http://localhost:5173" not in allowed_origins:
+    allowed_origins.append("http://localhost:5173")
+if "http://127.0.0.1:5173" not in allowed_origins:
+    allowed_origins.append("http://127.0.0.1:5173")
 
-# FastAPI app
-app = FastAPI(
-    title="Death by PM - Game API",
-    description="Real-time PM quiz game platform",
-    version="2.0.0"
-)
-
-# CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",  # Vite dev server
-        "http://127.0.0.1:5173",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 # Create the Socket.IO server
 sio = socketio.AsyncServer(
     async_mode='asgi',
-    cors_allowed_origins='*',
+    cors_allowed_origins=allowed_origins,
     ping_timeout=30,
     ping_interval=10,
     logger=True,
     engineio_logger=False
 )
 
-game_obj: game.Game = None
-
-# Basic health check endpoints
-@app.get("/readyz")
-async def health_check():
-    return {"ok": True}
-
-@app.get("/healthz")
-async def healthz():
-    return {"ok": True}
-
-
-# Combine FastAPI with SocketIO
-socket_app = socketio.ASGIApp(sio, app)
-
 
 # Register routes and socket handlers in startup event
-@app.on_event("startup")
-async def startup_event():
-    global game_obj
+@asynccontextmanager
+async def lifespan(app: FastAPI):
 
     # Init the async game obj
     from app.fastapi_game import FastAPIGame
@@ -80,13 +51,54 @@ async def startup_event():
     app.include_router(sessions.router)
 
     print("FastAPI + SocketIO Initialized")
-    print(f"Server ready on port {os.getenv('PORT', 45231)}")
+    print(f"Server ready on port {int(settings.port)}")
+
+    yield
+    # Shutdown (optional cleanup code)
+    # await game_obj.stop_game()
+
+
+# FastAPI app
+app = FastAPI(
+    title="Death by PM - Game API",
+    description="Real-time PM quiz game platform",
+    version="2.0.0",
+    lifespan=lifespan,
+)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# expose settings for routes
+app.state.settings = settings
+
+
+# Basic health check endpoints
+@app.get("/readyz")
+async def health_check():
+    return {"ok": True}
+
+@app.get("/healthz")
+async def healthz():
+    return {"ok": True}
+
+
+# Mount Socket.IO at its own path so
+# lifespan remains on FastAPI app
+socket_app = socketio.ASGIApp(sio)
+app.mount("/socket.io", socket_app)
 
 
 if __name__ == "__main__":
     uvicorn.run(
-        "main:socket_app",
+        "main:app",
         host="0.0.0.0",
-        port=int(os.getenv("PORT", 45231)),
+        port=int(settings.port),
         reload=True
     )

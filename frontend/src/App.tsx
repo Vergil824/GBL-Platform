@@ -28,29 +28,16 @@ function App() {
 
 
   useEffect(() => {
-    // check if the tutor is already authenticated
-    const token = localStorage.getItem('tutor_token')
-    if (token) {
-      // verify the token with the backend
-      fetch('/api/tutor/verify', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        }
-      })
+    // Verify authentication using HttpOnly cookie
+    fetch('/api/tutor/verify', {
+      method: 'POST',
+      credentials: 'include',
+    })
       .then(response => {
-        if (response.ok) {
-          setIsTutorAuthenticated(true)
-        } else { // remove the expired token
-          localStorage.removeItem('tutor_token')
-        }
+        setIsTutorAuthenticated(response.ok)
       })
-      .catch(() => localStorage.removeItem('tutor_token'))
+      .catch(() => setIsTutorAuthenticated(false))
       .finally(() => setCheckingAuth(false))
-    } else {
-      setCheckingAuth(false)
-    }
   }, []) // only run once when the component mounts
 
   const handleTutorLogin = () => {
@@ -58,8 +45,11 @@ function App() {
   }
 
   const handleTutorLogout = () => {
-    localStorage.removeItem('tutor_token')
-    setIsTutorAuthenticated(false)
+    fetch('/api/tutor/logout', {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .finally(() => setIsTutorAuthenticated(false))
   }
 
   // Protected route componenet for Tutor-only pages

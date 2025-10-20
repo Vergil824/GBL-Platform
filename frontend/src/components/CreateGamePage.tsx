@@ -41,13 +41,14 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
 
   // Logout handler
   const handleLogout = () => {
-    localStorage.removeItem('tutor_token')
-    if (onLogout) {
-      onLogout() // Update the auth state in App.tsx
-    } else { // fallback: force a full page reload
-      localStorage.removeItem('tutor_token')
-      window.location.href = '/tutor'
-    }
+    fetch('/api/tutor/logout', { method: 'POST', credentials: 'include' })
+      .finally(() => {
+        if (onLogout) {
+          onLogout()
+        } else {
+          window.location.href = '/tutor'
+        }
+      })
   }
 
   /** Banner (auto dismiss in 3s) */
@@ -132,13 +133,12 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     for (let i = 0; i < 6; i++) pin += hex[Math.floor(Math.random() * hex.length)]
 
     try {
-      const token = localStorage.getItem('tutor_token') || ''
       const res = await fetch('/api/tutor/session/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` })
         },
+        credentials: 'include',
         body: JSON.stringify({ pin, answering_time: Number(answeringTime)})
       })
 
@@ -203,7 +203,6 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     const timeout = setTimeout(() => controller.abort(), 60000)
     setAiLoading(true)
     try {
-      const token = localStorage.getItem('tutor_token') || ''
       const body: any = {
         type: selectedQuestionType,
         requirements: aiRequirements,
@@ -215,8 +214,8 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` })
         },
+        credentials: 'include',
         body: JSON.stringify(body),
         signal: controller.signal,
       })

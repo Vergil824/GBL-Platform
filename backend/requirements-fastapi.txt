@@ -3,3 +3,5 @@ uvicorn[standard]
 python-socketio
 python-jose[cryptography]
 redis
+pydantic-settings
+starlette

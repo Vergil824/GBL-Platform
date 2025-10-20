@@ -19,14 +19,10 @@ export default function TutorDashboardPage() {
 
   // Poll game state every 1 second
   useEffect(() => {
-    const token = localStorage.getItem('tutor_token') || ''
-
     const pollState = async () => {
       try {
         const res = await fetch('/api/tutor/game/state', {
-          headers: {
-            ...(token && { Authorization: `Bearer ${token}` }),
-          },
+          credentials: 'include',
         })
 
         if (!res.ok) {
@@ -72,13 +68,12 @@ export default function TutorDashboardPage() {
     setShowingResults(true)
 
     try {
-      const token = localStorage.getItem('tutor_token') || ''
       const res = await fetch('/api/tutor/round/show-results', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
         },
+        credentials: 'include',
       })
 
       if (!res.ok) {

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { getSocketObject } from "@/lib/SocketObject";
-import type { WebsocketPayload } from "@/lib/WebsocketPayload";
+import { socket } from "@/lib/socket";
 
 type LeaderboardState = {
   active?: boolean;
@@ -20,10 +19,15 @@ const emptyLeaderboard: LeaderboardState = {
   remaining: 0,
 };
 
-function parseLeaderboard(payload: WebsocketPayload): LeaderboardState | null {
+interface SocketMessage {
+  type: string;
+  body?: unknown;
+}
+
+function parseLeaderboard(payload: SocketMessage): LeaderboardState | null {
   if (payload.type !== "PM_LEADERBOARD") return null;
   try {
-    const body = JSON.parse(payload.body || "{}");
+    const body = JSON.parse((payload.body as string) || "{}");
     return body || {};
   } catch {
     return null;
@@ -91,8 +95,7 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
   }, []);
 
   useEffect(() => {
-    const socket = getSocketObject();
-    function onMessage(payload: WebsocketPayload) {
+    function onMessage(payload: SocketMessage) {
       if (payload.type === "PM_QN") {
         setAdvancing(false);
         navigate("/tutor/game-dashboard", { replace: true });
@@ -111,25 +114,26 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
   }, [navigate]);
 
   const handleLogout = () => {
-    localStorage.removeItem("tutor_token");
-    if (onLogout) {
-      onLogout();
-    } else {
-      navigate("/tutor", { replace: true });
-    }
+    fetch('/api/tutor/logout', { method: 'POST', credentials: 'include' })
+      .finally(() => {
+        if (onLogout) {
+          onLogout();
+        } else {
+          navigate('/tutor', { replace: true });
+        }
+      })
   };
 
   const handleContinue = async () => {
     if (!canContinue || advancing) return;
-    const token = localStorage.getItem("tutor_token") || "";
     try {
       setAdvancing(true);
       const res = await fetch("/api/tutor/game/next", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token && { Authorization: `Bearer ${token}` }),
         },
+        credentials: 'include',
       });
       if (!res.ok) {
         throw new Error("Failed to advance to next question");

@@ -9,7 +9,7 @@ port = int(os.getenv("PORT", 45231))
 if __name__ == "__main__":
     print(f"Starting backend server on http://{host}:{port}")
     uvicorn.run(
-        "app.main:socket_app",
+        "app.main:app",
         host=host,
         port=port,
         reload=True,
