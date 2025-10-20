@@ -5,16 +5,13 @@
 import asyncio
 import json
 import time
-from typing import Dict, Optional, List, Any
+from typing import Dict, Optional, List
 
 
 from app.WebsocketPayload import WebsocketPayload
 from app.async_round_handler import AsyncRoundHandler
-from app.async_round import AsyncRound
 from game.Player import Player
 from game.Gamemode import GameMode
-from game.RoundHandler import RoundHandler
-from deathbypm.GameMode import DeathByPM
 
 
 class PlayerList:
@@ -83,7 +80,7 @@ class FastAPIGame:
         self.player_list = PlayerList()
 
         # Game loop components (will convert to async)
-        self.handler: Optional[RoundHandler] = None
+        self.handler: Optional[AsyncRoundHandler] = None
         self.loaded_gamemode: Optional[GameMode] = None
         self._game_active: bool = False
         self._game_task: Optional[asyncio.Task] = None
