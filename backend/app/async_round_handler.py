@@ -1,5 +1,6 @@
 """
     Async version of the RoundHandler class.
+    Includes AI grading integration.
 """
 import asyncio
 from typing import Optional
@@ -13,18 +14,17 @@ class AsyncRoundHandler:
     """
         Handles round lifecycle with async/await.
         Replaces previous RoundHandler class.
+        Supports AI grading integration.
     """
 
-    def __init__(self, game, sio):
+    def __init__(self, game, sio, ai_instance=None):
         self.game = game # FastAPIGame instance
         self.sio = sio # Socket.IO server
         self.current_round: Optional['AsyncRound'] = None
-        self.loaded_gamemode = None
+        self.ai_instance = ai_instance  # VertexAI instance for grading
     
     async def try_start_round(self):
         """Try to start a new round."""
-        if not self.loaded_gamemode:
-            return
 
         # get next question
         bundle = self.game.get_next_question_bundle()
@@ -58,7 +58,8 @@ class AsyncRoundHandler:
             answering_time=answering_time,
             question_payload=question_payload,
             question_meta=question_meta,
-            sio=self.sio
+            sio=self.sio,
+            ai_instance=self.ai_instance  # Pass AI instance for grading
         )
 
         # Start the round in the background (don't block)

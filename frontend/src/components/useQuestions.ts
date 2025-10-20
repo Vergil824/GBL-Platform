@@ -314,6 +314,17 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     onBanner?.({ text: 'Updated MCQ question.', tone: 'success'})
   }
 
+  function clearQuestions() {
+    try {
+      sessionStorage.removeItem(LOCAL_STORAGE_KEY_QUESTIONS)
+      setQuestions([]) // Reset questions state to empty array
+      onBanner?.({ text: 'Cleared all questions from session.', tone: 'info' })
+    } catch (_e) {
+      console.error('Failed to clear questions from sessionStorage', _e)
+      onBanner?.({ text: 'Failed to clear questions.', tone: 'error' })
+    }
+  }
+
   function getFullText(q: SelectedQuestion): string {
     if (q.type === 'plain') {
       const p = q.payload as PlainItem
@@ -415,6 +426,7 @@ export function useQuestions(opts?: UseQuestionsOpts) {
     reorderSelected,
     updatePlain,
     updateMcq,
+    clearQuestions, // Export the new clearQuestions function
   }
 }
 

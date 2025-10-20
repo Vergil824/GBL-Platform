@@ -116,6 +116,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
     reorderSelected, // <-- added
     updatePlain,
     updateMcq,
+    clearQuestions,
   } = useQuestions({ onBanner: setBanner })
 
   // Derived validation for rubric total
@@ -145,7 +146,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
       if (!res.ok) {
         throw new Error("Failed to create game session.")
       }
-
+      clearQuestions() // Clear questions from session storage
       navigate('/game-lobby', { state: { pin, sessionPayload, answeringTime: Number(answeringTime) || 60 } })
     } catch {
       setBanner({ text: 'Failed to create game session. Try again.', tone: 'error' })

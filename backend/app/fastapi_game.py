@@ -11,7 +11,7 @@ from typing import Dict, Optional, List
 from app.WebsocketPayload import WebsocketPayload
 from app.async_round_handler import AsyncRoundHandler
 from game.Player import Player
-from game.Gamemode import GameMode
+from app.ai_contract import AIContract
 
 
 class PlayerList:
@@ -81,9 +81,10 @@ class FastAPIGame:
 
         # Game loop components (will convert to async)
         self.handler: Optional[AsyncRoundHandler] = None
-        self.loaded_gamemode: Optional[GameMode] = None
         self._game_active: bool = False
         self._game_task: Optional[asyncio.Task] = None
+
+        self.ai_instance: AIContract
 
 
     # === Message handling ===
@@ -287,16 +288,14 @@ class FastAPIGame:
 
 
     # === Game Loop (Revised async version) ===
-    def load_gamemode(self, gamemode: GameMode):
-        """Load gamemode"""
-        self.loaded_gamemode = gamemode
-        self.handler = AsyncRoundHandler(self, self.sio)
-        self.handler.loaded_gamemode = gamemode  # Set gamemode on handler too!
-
-        # Call on_start if it exists
-        if hasattr(gamemode, 'on_start'):
-            gamemode.on_start()
-    
+    def init_handler(self):
+        """
+        Enable AI grading.
+        
+        Args:
+            ai_instance: VertexAI instance for AI grading.
+        """
+        self.handler = AsyncRoundHandler(self, self.sio, self.ai_instance)
 
     async def start_game(self):
         """Start the async game loop"""

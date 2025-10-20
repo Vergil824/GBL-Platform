@@ -15,6 +15,9 @@ export default tseslint.config([
       reactHooks.configs['recommended-latest'],
       reactRefresh.configs.vite,
     ],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off', // Ignore any type warnings
+    },
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,

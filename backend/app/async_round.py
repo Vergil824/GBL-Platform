@@ -2,13 +2,15 @@
     Async version of the Round class.
     Handles round phases:
     - Reading -> Answering -> Results using async/await
+    - Includes AI grading integration for player responses
 """
 import asyncio
 import json
 import time
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 from app.WebsocketPayload import WebsocketPayload
+from app.models import AIResponse
 from game.Player import Player
 
 
@@ -39,6 +41,11 @@ class AsyncRound:
         self.round_state = "READING"
         self.player_responses: Dict[Player, any] = {}
         self.response_order: List[Player] = []
+
+        # AI grading integration
+        self.ai_instance = kwargs.get("ai_instance")  # VertexAI instance
+        self.ai_responses: Dict[Player, AIResponse] = {}
+        self.pending_ai_responses: Set[Player] = set()
 
         # Timestamps
         self.start_timestamp = time.time() # During READING
@@ -162,6 +169,11 @@ class AsyncRound:
         # Time's up - auto-submit for students who didn't answer
         await self._auto_submit_missing_players()
 
+        # If AI grading is enabled and question type is 'plain', wait for all AI responses
+        if self.ai_instance and (self.question_payload.get("type") == "plain"):
+            print(f"[AsyncRound] Waiting for AI responses...")
+            await self._wait_for_ai_responses()
+
     
     async def _auto_submit_missing_players(self):
         """
@@ -194,13 +206,13 @@ class AsyncRound:
     
 
     async def phase_results(self):
-        """Results phase - show responses"""
+        """Results phase - show responses with AI grading"""
         self.round_state = "RESULTS"
         self.results_start = time.time()
 
         print(f"[AsyncRound] RESULTS phase")
 
-        # Collect results
+        # Collect results with AI grading if available
         results = []
         for player in self.response_order:
             response = self.player_responses.get(player)
@@ -211,10 +223,17 @@ class AsyncRound:
             if isinstance(response, dict):
                 body_text = response.get("answer") or response.get("body") or json.dumps(response)
             
-            results.append({
+            result_entry = {
                 "name": player.display_name,
                 "body": body_text
-            })
+            }
+
+            # Include AI grading if available
+            if player in self.ai_responses:
+                ai_resp = self.ai_responses[player]
+                result_entry["ai_grading"] = ai_resp.to_dict()
+            
+            results.append(result_entry)
 
         # Broadcast results to students (optional - for "See Tutor's screen" page)
         payload = WebsocketPayload("PM_RESP", json.dumps(results))
@@ -281,6 +300,21 @@ class AsyncRound:
             if first_entry:
                 self.response_order.append(sender)
                 print(f"[AsyncRound] {sender.display_name} submitted ({len(self.player_responses)}/{len(self.existing_players)})")
+                
+                # Send to AI for grading only for 'plain' questions
+                if self.ai_instance and (self.question_payload.get("type") == "plain"):
+                    free_response_payload = self.question_payload.get("data")
+                    answer_dict = json.loads(content.body)
+                    grading_payload = {
+                        "title": free_response_payload.get("title"),
+                        "scenario": free_response_payload.get("scenario"),
+                        "questionText": free_response_payload.get("questionText"),
+                        "answer": answer_dict.get("answer"),
+                        "marking_criteria": free_response_payload.get("marking_criteria")
+                    }
+                    json_string = json.dumps(grading_payload)
+                    print(f"[Asyncround] Grading string: {json_string}")
+                    await self._send_to_ai(sender, json_string)
             else:
                 print(f"[AsyncRound] {sender.display_name} re-submitted (updating answer)") # not allowed technically
             
@@ -333,3 +367,74 @@ class AsyncRound:
         """Send message to player"""
         encoded = msg.encode()
         await self.sio.emit('message', encoded, room=player.ID)
+    
+
+    async def _send_to_ai(self, player: Player, response: str):
+        """
+        Send player's response to AI for evaluation asynchronously.
+        Tags with player object to correlate async response from shared queue.
+        
+        Args:
+            player (Player): Player who submitted the response.
+            response (str): Player's answer text.
+        """
+        if not self.ai_instance:
+            return
+        
+        self.pending_ai_responses.add(player)
+        # Send async query with player object identifier
+        # The AI will process in background asyncio task
+        await self.ai_instance.send_query(player, response)
+        print(f"[AsyncRound] Sent {player.display_name}'s response to AI for grading")
+    
+
+    async def _wait_for_ai_responses(self, timeout: float = 60.0):
+        """
+        Wait for all pending AI responses to complete.
+        Polls the AI response queue and processes responses as they arrive.
+        
+        Args:
+            timeout (float): Maximum time to wait for AI responses in seconds.
+        """
+        if not self.ai_instance or not self.pending_ai_responses:
+            return
+        
+        start_time = time.time()
+        
+        while self.pending_ai_responses and (time.time() - start_time < timeout):
+            # Check if AI has responses available
+            if self.ai_instance.has_response():
+                try:
+                    # Use async get_response
+                    player_obj, response_json = await self.ai_instance.get_response()
+                    player = player_obj
+                    
+                    if player:
+                        # Parse to AIResponse
+                        try:
+                            print(response_json)
+                            parsed = json.loads(response_json)
+                            self.ai_responses[player] = AIResponse.from_dict(parsed)
+                            print(f"[AsyncRound] Received AI grading for {player.display_name}")
+                        except Exception as e:
+                            print(f"[AsyncRound] Failed to parse AI response for {player.display_name}: {e}")
+                            # Store raw response as fallback
+                            self.ai_responses[player] = response_json
+                        
+                        # Mark as done
+                        if player in self.pending_ai_responses:
+                            self.pending_ai_responses.remove(player)
+                            
+                except Exception as e:
+                    print(f"[AsyncRound] AI response processing error: {e}")
+            
+            # Small sleep to prevent busy loop
+            await asyncio.sleep(0.1)
+        
+        # Check if timeout occurred
+        if self.pending_ai_responses:
+            print(f"[AsyncRound] Warning: AI grading timeout. {len(self.pending_ai_responses)} responses still pending.")
+            # Clear pending set to avoid blocking
+            self.pending_ai_responses.clear()
+        else:
+            print(f"[AsyncRound] All AI responses received ({len(self.ai_responses)} total)")
