@@ -114,25 +114,26 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
   }, [navigate]);
 
   const handleLogout = () => {
-    localStorage.removeItem("tutor_token");
-    if (onLogout) {
-      onLogout();
-    } else {
-      navigate("/tutor", { replace: true });
-    }
+    fetch('/api/tutor/logout', { method: 'POST', credentials: 'include' })
+      .finally(() => {
+        if (onLogout) {
+          onLogout();
+        } else {
+          navigate('/tutor', { replace: true });
+        }
+      })
   };
 
   const handleContinue = async () => {
     if (!canContinue || advancing) return;
-    const token = localStorage.getItem("tutor_token") || "";
     try {
       setAdvancing(true);
       const res = await fetch("/api/tutor/game/next", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token && { Authorization: `Bearer ${token}` }),
         },
+        credentials: 'include',
       });
       if (!res.ok) {
         throw new Error("Failed to advance to next question");

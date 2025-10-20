@@ -32,14 +32,10 @@ export default function TutorQuestionPage() {
 
     // poll the game state every 500ms
     useEffect(() => {
-        const token = localStorage.getItem('tutor_token') || ''
-
         const pollState = async () => {
             try {
                 const res = await fetch('/api/tutor/game/state', {
-                    headers: {
-                        ...(token && { Authorization: `Bearer ${token}` }),
-                    },
+                    credentials: 'include',
                 })
 
                 if (!res.ok) {

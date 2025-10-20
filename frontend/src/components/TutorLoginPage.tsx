@@ -20,18 +20,18 @@ export default function TutorLoginPage({onLogin}: TutorLoginPageProps) {
             const response = await fetch('/api/tutor/authenticate', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
+                credentials: 'include',
                 body: JSON.stringify({tutor_key: secret_key}),
             })
 
-            const data = await response.json()
+            const data = await response.json().catch(() => ({}))
 
             if (response.ok) {
-                // save unique session token to local storage
-                localStorage.setItem('tutor_token', data.token)
+                // Cookie set server-side (HttpOnly). Proceed to app.
                 onLogin()
             } else {
                 // FastAPI returns errors as {"detail": "message"}
-                setError(data.detail || 'Invalid tutor key')
+                setError((data as any).detail || 'Invalid tutor key')
             }
         } catch (err) {
             setError('Authentication failed. Please try again.')

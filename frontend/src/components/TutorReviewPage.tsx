@@ -21,14 +21,10 @@ export default function TutorReviewPage() {
 
   // Fetch responses from backend
   useEffect(() => {
-    const token = localStorage.getItem('tutor_token') || ''
-
     async function loadResponses() {
       try {
         const res = await fetch('/api/tutor/game/review', {
-          headers: {
-            ...(token && { Authorization: `Bearer ${token}` }),
-          },
+          credentials: 'include',
         })
 
         if (!res.ok) {
@@ -53,14 +49,10 @@ export default function TutorReviewPage() {
 
   // Poll game state to ensure we're still in RESULTS phase
   useEffect(() => {
-    const token = localStorage.getItem('tutor_token') || ''
-
     const pollState = async () => {
       try {
         const res = await fetch('/api/tutor/game/state', {
-          headers: {
-            ...(token && { Authorization: `Bearer ${token}` }),
-          },
+          credentials: 'include',
         })
 
         if (res.ok) {
@@ -94,15 +86,13 @@ export default function TutorReviewPage() {
     setAdvancing(true)
 
     try {
-      const token = localStorage.getItem('tutor_token') || ''
-
       // Step 1: Signal current round is done
       const nextRes = await fetch('/api/tutor/round/next', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
         },
+        credentials: 'include',
       })
 
       if (!nextRes.ok) {
@@ -115,8 +105,8 @@ export default function TutorReviewPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
         },
+        credentials: 'include',
       })
 
       if (!startRes.ok) {
@@ -133,8 +123,8 @@ export default function TutorReviewPage() {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                ...(token && { Authorization: `Bearer ${token}` }),
               },
+              credentials: 'include',
             })
             
             if (!endRes.ok) {

@@ -32,12 +32,14 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
   }, [state?.sessionPayload])
 
   const handleLogout = () => {
-    localStorage.removeItem('tutor_token')
-    if (onLogout) {
-      onLogout()
-    } else {
-      window.location.href = '/tutor'
-    }
+    fetch('/api/tutor/logout', { method: 'POST', credentials: 'include' })
+      .finally(() => {
+        if (onLogout) {
+          onLogout()
+        } else {
+          window.location.href = '/tutor'
+        }
+      })
   }
 
   const pin = useMemo(() => {
@@ -105,15 +107,13 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
     setStarting(true)
 
     try {
-      const token = localStorage.getItem('tutor_token') || ''
-      
       // Start the game loop
       const startRes = await fetch('/api/tutor/game/start', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
         },
+        credentials: 'include',
         body: JSON.stringify({
           sessionPayload: payload,
           answering_time: state?.answeringTime ?? 60,
@@ -129,8 +129,8 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
         },
+        credentials: 'include',
       })
 
       if (!nextRes.ok) {

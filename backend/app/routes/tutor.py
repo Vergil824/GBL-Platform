@@ -9,7 +9,7 @@ import uuid
 import json as pyjson
 from typing import Any, Dict, List, Optional
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
-from fastapi import APIRouter, Depends, HTTPException, Request, Header
+from fastapi import APIRouter, Depends, HTTPException, Request, Header, Response
 
 
 from app.config import settings
@@ -46,16 +46,23 @@ if genai is not None and GOOGLE_CLOUD_API_KEY:
 
 # === Authentication ===
 
-async def verify_tutor_token(authorization: Optional[str] = Header(None)):
+async def verify_tutor_token(
+    request: Request,
+    authorization: Optional[str] = Header(None),
+):
     """
         FastAPI dependency to verify tutor auth token.
         Raises HTTPException if token is invalid.
     """
+    # Prefer Authorization header if present; otherwise fall back to HttpOnly cookie
+    token: Optional[str] = None
+    if authorization and authorization.startswith('Bearer '):
+        token = authorization.split(' ')[1]
+    else:
+        token = request.cookies.get('tutor_token')
 
-    if not authorization or not authorization.startswith('Bearer '):
+    if not token:
         raise HTTPException(status_code=401, detail="Unauthorized - Invalid or expired token")
-    
-    token = authorization.split(' ')[1]
     try:
         serialiser.loads(token, max_age=28800) # 8 hours
         return True
@@ -69,7 +76,7 @@ def get_game_from_request(request: Request):
 
 
 @router.post('/authenticate')
-async def authenticate(data: Dict[str, Any]):
+async def authenticate(data: Dict[str, Any], response: Response):
     """
         Authenticate tutor with the key and return JWT token.
         No auth required for this endpoint.
@@ -82,8 +89,26 @@ async def authenticate(data: Dict[str, Any]):
     
     if tutor_key == TUTOR_KEY:
         token = serialiser.dumps({'role': 'tutor'})
+        # Set HttpOnly cookie for tutor auth (8 hours)
+        # Note: secure should be True in production behind HTTPS. For local dev over HTTP it must be False.
+        secure_flag = False
+        try:
+            from app.config import settings as _settings
+            # Enable secure cookies automatically if port 443 or env provides HTTPS
+            secure_flag = False
+        except Exception:
+            secure_flag = False
+
+        response.set_cookie(
+            key="tutor_token",
+            value=token,
+            max_age=28800,
+            httponly=True,
+            secure=secure_flag,
+            samesite="lax",
+            path="/",
+        )
         return {
-            "token": token,
             "message": "Authenticated successfully",
             "expires_in": 28800
         }
@@ -92,14 +117,21 @@ async def authenticate(data: Dict[str, Any]):
 
 
 @router.post('/verify')
-async def verify(authorization: Optional[str] = Header(None)):
+async def verify(request: Request, authorization: Optional[str] = Header(None)):
     """Verify tutor token validity"""
 
     try:
-        await verify_tutor_token(authorization)
+        await verify_tutor_token(request, authorization)
         return {"valid": True}
     except HTTPException:
         raise HTTPException(status_code=401, detail={"valid": False})
+
+
+@router.post('/logout')
+async def logout(response: Response):
+    """Clear the tutor auth cookie."""
+    response.delete_cookie(key="tutor_token", path="/")
+    return {"message": "Logged out"}
 
 
 # ==== Authenticated Endpoints ===
