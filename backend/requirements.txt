@@ -5,3 +5,10 @@ python-jose[cryptography]
 redis
 pydantic-settings
 starlette
+eventlet
+sqlalchemy
+alembic
+pydantic
+itsdangerous
+python-dotenv
+google-genai
