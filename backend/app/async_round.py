@@ -236,9 +236,11 @@ class AsyncRound:
             results.append(result_entry)
 
         # Broadcast results to students (optional - for "See Tutor's screen" page)
+        """
         payload = WebsocketPayload("PM_RESP", json.dumps(results))
         for p in self.existing_players:
             await self.send_to_player(p, payload)
+        """
         
         # Update game review payload for tutor
         game = self.async_round_handler.game
