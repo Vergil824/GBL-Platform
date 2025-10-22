@@ -149,7 +149,7 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
 
   return (
     <div className="min-h-screen bg-sky-400">
-      <header className="border-b-2 bg-white/30 px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-4 border-black bg-white/30 px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <h1 className="text-black text-xl md:text-2xl font-bold uppercase tracking-widest">
             Game Lobby
@@ -188,12 +188,16 @@ export default function GameLobbyPage({ onLogout }: GameLobbyPageProps) {
             <div className="text-2xl font-bold text-center mb-6 uppercase tracking-widest">
               Players ({players.length}/8)
             </div>
-            <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 max-h-[60vh] overflow-y-auto -m-2 p-2"> 
               {players.length === 0 ? (
-                <div className="text-gray-500">No students connected yet</div>
+                <div className="text-gray-500 col-span-full text-center py-4">No students connected yet</div>
               ) : (
                 players.map((n) => (
-                  <div key={n} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg text-gray-800">
+                  <div key={n} className="flex flex-col items-center justify-center p-3 bg-gray-50 border-4 border-black text-gray-800 rounded-lg">
+                    <div className="w-12 h-12 flex items-center justify-center justify-center bg-black text-white uppsercase mx-auto mb-3 
+                    font-black text-xl border-2 border-black rounded-md ">
+                    {n.charAt(0)}
+                  </div>
                     <span className="font-medium">{n}</span>
                   </div>
                 ))

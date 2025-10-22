@@ -122,7 +122,7 @@ export default function SelectedQuestionsPanel({
   }
 
   return (
-    <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
+    <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-4 border-black rounded-lg">
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between mb-4">
           <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest">

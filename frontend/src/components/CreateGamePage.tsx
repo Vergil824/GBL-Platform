@@ -23,7 +23,8 @@ import { QuestionTypeCombobox } from './QuestionTypeCombobox'
 import SelectedQuestionsPanel from './SelectedQuestionsPanel'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 import { useQuestions, type Banner, type MarkingCriterion, type McqItem, type PlainItem, type QType, type SelectedQuestion } from './useQuestions'
-
+import { Squircle } from 'ldrs/react'
+import 'ldrs/react/Squircle.css'
 
 /** Compose banner classes by tone */
 function bannerClasses(tone: Banner['tone']) {
@@ -284,7 +285,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
   return (
     <div className="min-h-screen bg-fuchsia-200">
       {/* Header */}
-      <header className="border-b-2 bg-white/30 backdrop-blur-sm px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-4 border-black bg-white/30 backdrop-blur-sm px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <h1 className="text-sm font-bold uppercase tracking-widest">Create Game</h1>
           <div className="flex items-center gap-4">
@@ -333,7 +334,7 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
           />
 
           {/* Editor + Add flow + Start Session */}
-          <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-2 border-black rounded-lg">
+          <section className="w-full h-full bg-amber-100 p-4 md:p-6 flex flex-col justify-between border-4 border-black rounded-lg">
             <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest">
                 Question Editor
@@ -779,9 +780,13 @@ export default function CreateGamePage({onLogout}: CreateGamePageProps) {
               hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md disabled:bg-gray-400 disabled:shadow-[4px_4px_0px_#000] disabled:hover:shadow-[4px_4px_0px_#000] disabled:translate-y-0 disabled:translate-x-0 disabled:hover:translate-y-0 disabled:hover:translate-x-0"
             >
               {aiLoading && (
-                <span
-                  className="h-4 w-4 rounded-full border-2 border-black border-t-transparent animate-spin"
-                  aria-hidden="true"
+                <Squircle
+                  size="16"
+                  stroke="2"
+                  strokeLength="0.15"
+                  bgOpacity="0.1"
+                  speed="0.9"
+                  color="black" 
                 />
               )}
               <span>{aiLoading ? 'Generating…' : 'Generate'}</span>
