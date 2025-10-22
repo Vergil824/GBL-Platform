@@ -57,6 +57,29 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
     ? `Ready for question ${questionIndex + 1}?`
     : "Session complete";
 
+  const summaryStats = useMemo(() => {
+    const scores = state.entries?.map(entry => entry.score) || [];
+
+    if (scores.length === 0) {
+      return [
+        { label: "Average Score", value: '—' },
+        { label: "Highest Score", value: '—' },
+        { label: "Above 80", value: '—' },
+      ];
+    }
+
+    const totalScore = scores.reduce((acc, score) => acc + score, 0);
+    const averageScore = (totalScore / scores.length).toFixed(1); 
+    const highestScore = Math.max(...scores);
+    const countAbove80 = scores.filter(score => score > 80).length;
+
+    return [
+      { label: "Average Score", value: averageScore },
+      { label: "Highest Score", value: highestScore },
+      { label: "Above 80", value: countAbove80 },
+    ];
+  }, [state.entries]);
+
   const title = useMemo(() => {
     if (questionIndex > 0) {
       return `Question ${questionIndex} Results`;
@@ -249,13 +272,13 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
                   Question summary
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {["Average Score", "Highest Score", "Above 80"].map((label) => (
+                  {summaryStats.map((stat) => (
                     <div
-                      key={label}
+                      key={stat.label}
                       className="border-2 border-black rounded-lg bg-gray-100 px-4 py-5 text-center shadow-[6px_6px_0px_rgba(0,0,0,0.75)]"
                     >
-                      <div className="text-2xl font-black text-gray-800">—</div>
-                      <div className="mt-1 text-xs uppercase tracking-[0.3em] text-gray-600">{label}</div>
+                      <div className="text-2xl font-black text-gray-800">{stat.value}</div>
+                      <div className="mt-1 text-xs uppercase tracking-[0.3em] text-gray-600">{stat.label}</div>
                     </div>
                   ))}
                 </div>
