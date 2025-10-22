@@ -129,27 +129,36 @@ export default function TutorReviewPage() {
         
         // Check if game is over (no more questions)
         if (startRes.status === 400 && errorDetail.toLowerCase().includes('no more questions')) {
-          console.log('[TutorReview] Game over - no more questions, ending game properly')
-          
-          // End the game properly so students get notified
-          try {
-            const endRes = await fetch('/api/tutor/game/end', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              credentials: 'include',
-            })
-            
-            if (!endRes.ok) {
-              console.error('[TutorReview] Failed to end game:', endRes.status)
-            }
-          } catch (err) {
-            console.error('[TutorReview] Error ending game:', err)
+          console.log('[TutorReview] Game over. Showing final leaderboard')
+          const leaderboardRes = await fetch('/api/tutor/game/leaderboard', {
+            method: 'POST',
+            credentials: 'include',
+          });
+          if (!leaderboardRes.ok) {
+            throw new Error('Failed to trigger the final leaderboard.');
           }
+
+          navigate('/tutor/leaderboard', { replace: true });
+          return;
+          // End the game properly so students get notified
+          // try {
+          //   const endRes = await fetch('/api/tutor/game/end', {
+          //     method: 'POST',
+          //     headers: {
+          //       'Content-Type': 'application/json',
+          //     },
+          //     credentials: 'include',
+          //   })
+            
+          //   if (!endRes.ok) {
+          //     console.error('[TutorReview] Failed to end game:', endRes.status)
+          //   }
+          // } catch (err) {
+          //   console.error('[TutorReview] Error ending game:', err)
+          // }
           
-          navigate('/tutor', { replace: true })
-          return
+          // navigate('/tutor', { replace: true })
+          // return
         }
         
         // Other error

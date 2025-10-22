@@ -3,10 +3,15 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { socket } from "@/lib/socket";
 
+interface LeaderboardEntry {
+  name: string;
+  score: number;
+}
+
 type LeaderboardState = {
   active?: boolean;
   questionMeta?: { index?: number; total?: number };
-  entries?: Array<Record<string, unknown>>;
+  entries?: LeaderboardEntry[];
   summary?: Record<string, unknown>;
   remaining?: number;
 };
@@ -48,11 +53,12 @@ export default function StudentLeaderboardPage() {
   const questionIndex = rawIndex || (questionTotal ? questionTotal - questionsRemaining : 0);
 
   const title = useMemo(() => {
+    if (questionsRemaining === 0) return "Final Results";
     if (questionIndex > 0) {
       return `Question ${questionIndex} Results`;
     }
-    return "Question Results";
-  }, [questionIndex]);
+    return "Leaderboard";
+  }, [questionIndex, questionsRemaining]);
 
   const remainingLabel =
     questionsRemaining > 0
@@ -77,10 +83,9 @@ export default function StudentLeaderboardPage() {
           throw new Error("Failed to load leaderboard");
         }
         const data = await res.json();
-        setState(data || emptyLeaderboard);
+        if (mounted) setState(data || emptyLeaderboard);
       } catch {
-        if (!mounted) return;
-        setState(emptyLeaderboard);
+        if (mounted) setState(emptyLeaderboard);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -92,28 +97,35 @@ export default function StudentLeaderboardPage() {
   }, []);
 
   useEffect(() => {
-    function onMessage(payload: SocketMessage) {
-      if (payload.type === "PM_QN") {
-        navigate(`/student/${PIN}/game`, { replace: true });
+    const handleMessage = (rawData: any) => {
+      
+      const data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+
+      if (data.type === "PM_QN") {
+        const body = typeof data.body === 'string' ? JSON.parse(data.body) : data.body;
+        navigate('/student/question', { replace: true, state: {
+            playerName: sessionStorage.getItem('student_name') || 'Player',
+            question: (body as any)?.qn,
+            questionMeta: (body as any)?.questionMeta,
+        }});
         return;
       }
-      const parsed = parseLeaderboard(payload);
+      if (data.type === "GAME_ENDED") {
+        alert("The game has ended. Thanks for playing!");
+        navigate('/student', { replace: true });
+        return;
+      }
+      const parsed = parseLeaderboard(data);
       if (parsed) {
         setState(parsed);
         setLoading(false);
       }
     }
-    socket.on("message", onMessage);
+    socket.on("message", handleMessage);
     return () => {
-      socket.off("message", onMessage);
+      socket.off("message", handleMessage);
     };
   }, [PIN, navigate]);
-
-  const placeholderEntries = useMemo(() => {
-    const existing = (state.entries && state.entries.length) || 0;
-    const target = Math.max(8, existing);
-    return Array.from({ length: target }, (_, idx) => idx + 1);
-  }, [state.entries]);
 
   return (
     <div className="min-h-screen bg-[#38E87A] flex flex-col">
@@ -135,7 +147,7 @@ export default function StudentLeaderboardPage() {
             <div className="text-center text-gray-700 font-semibold uppercase tracking-[0.3em]">
               Loading leaderboard...
             </div>
-          ) : state.active === false ? (
+          ) : !state.active ? (
             <div className="text-center text-gray-700 font-semibold uppercase tracking-[0.3em]">
               Waiting for tutor to publish leaderboard...
             </div>
@@ -146,36 +158,39 @@ export default function StudentLeaderboardPage() {
                   Leaderboard
                 </div>
                 <div className="space-y-3">
-                  {placeholderEntries.map((rank) => (
-                    <div
-                      key={rank}
-                      className={`border-2 border-black rounded-xl px-4 py-4 shadow-[6px_6px_0px_rgba(0,0,0,0.75)] ${
-                        rank <= 3 ? "bg-yellow-100" : "bg-gray-100"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full border-2 border-black bg-white flex items-center justify-center font-black text-gray-600">
-                            #{rank}
-                          </div>
-                          <div className="flex flex-col">
-                            <div className="text-lg font-black uppercase tracking-[0.3em] text-gray-900">
-                              Coming soon
+                  {state.entries && state.entries.length > 0 ? (
+                    state.entries.map((entry, index) => (
+                      <div
+                        key={index}
+                        className={`border-2 border-black rounded-xl px-4 py-4 shadow-[6px_6px_0px_rgba(0,0,0,0.75)] ${
+                          index < 3 ? "bg-yellow-100" : "bg-gray-100"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full border-2 border-black bg-white flex items-center justify-center font-black text-gray-600">
+                              #{index + 1}
                             </div>
+                            <div className="flex flex-col">
+                              <div className="text-lg font-black uppercase tracking-[0.3em] text-gray-900">
+                                {entry.name}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-3xl font-black text-gray-800">{entry.score}</div>
                             <div className="text-xs uppercase tracking-[0.3em] text-gray-500">
-                              Awaiting score data
+                              Total points
                             </div>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-3xl font-black text-gray-800">—</div>
-                          <div className="text-xs uppercase tracking-[0.3em] text-gray-500">
-                            Total points
                           </div>
                         </div>
                       </div>
+                    ))
+                  ) : (
+                    <div className="text-center text-gray-500 py-4">
+                      No scores recorded yet.
                     </div>
-                  ))}
+                  )}
                 </div>
               </section>
 
@@ -198,20 +213,9 @@ export default function StudentLeaderboardPage() {
             </>
           )}
 
-          <footer className="flex flex-col md:flex-row items-center justify-between gap-4 pt-4">
+          <footer className="flex flex-col items-center justify-center gap-4 pt-4">
             <div className="text-xs font-semibold uppercase tracking-[0.35em] text-gray-700">
-              Tutor controls navigation. Please stay on this page.
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                disabled
-                className="px-6 py-3 border-2 border-black rounded-lg font-black uppercase tracking-[0.35em] shadow-[6px_6px_0px_rgba(0,0,0,0.85)] bg-gray-300 text-gray-500 cursor-not-allowed"
-              >
-                Continue to Next Question
-              </button>
-              <span className="text-xs uppercase tracking-[0.3em] text-gray-700 bg-white border-2 border-black rounded-md px-3 py-2 shadow-[4px_4px_0px_rgba(0,0,0,0.75)]">
-                Awaiting tutor signal
-              </span>
+              {questionsRemaining > 0 ? "Waiting for tutor to continue..." : "The game has ended. Thank you for playing!"}
             </div>
           </footer>
         </div>

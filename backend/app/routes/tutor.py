@@ -513,10 +513,16 @@ async def show_leaderboard(
     meta["index"] = index
     meta["total"] = total
 
+    all_players = game.player_list.players if hasattr(game.player_list, 'players') else []
+    leaderboard_entries = [
+        {"name": p.display_name, "score": p.score} for p in all_players
+    ]
+
+    leaderboard_entries.sort(key=lambda x: x["score"], reverse=True)
     payload = {
         "active": True,
         "questionMeta": meta,
-        "entries": [],
+        "entries": leaderboard_entries,
         "summary": {},
         "remaining": questions_remaining,
     }
