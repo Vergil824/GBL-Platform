@@ -288,10 +288,32 @@ async def show_results(
     # Signal round to advance
     round_obj.tutor_show_results()
 
+    # Wait briefly until RESULTS phase has started and review payload is ready
+    # This reduces frontend race conditions when navigating to the review page
+    ready = False
+    attempts = 0
+    max_attempts = 50  # ~5s at 0.1s per attempt
+    while attempts < max_attempts:
+        await asyncio.sleep(0.1)
+        attempts += 1
+        try:
+            # same round object; check phase and payload readiness
+            if getattr(round_obj, "round_state", None) == "RESULTS":
+                payload = getattr(game, "review_payload", [])
+                if isinstance(payload, list) and len(payload) > 0:
+                    ready = True
+                    break
+        except Exception:
+            # ignore transient errors while waiting
+            pass
+
     return {
         "success": True,
         "phase": "RESULTS",
-        "message": "Advancing to results phase"
+        "message": "Advancing to results phase",
+        "ready": ready,
+        "responses": len(getattr(game, "review_payload", []) or []),
+        "waited_ms": attempts * 100,
     }
 
 

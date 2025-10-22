@@ -22,6 +22,7 @@ export default defineConfig({
         target: 'http://localhost:45231',
         ws: true,
       }
-    }
+    },
+    host: true
   }
 })

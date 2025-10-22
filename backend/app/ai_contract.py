@@ -86,7 +86,7 @@ class VertexAI(AIContract):
 
         self.current_endpoint = 0
         self.endpoints = [
-            "projects/767097193836/locations/us-central1/models/6535818172895854592",
+            #"projects/767097193836/locations/us-central1/models/6535818172895854592",
             "projects/767097193836/locations/us-central1/endpoints/5766273283150315520",
             "projects/767097193836/locations/us-central1/endpoints/7414027796814495744"
         ]
