@@ -63,7 +63,7 @@ def create_test_client(mock_game: Optional[MockGame] = None) -> TestClient:
         mock_game: Optional MockGame instance. If None, creates a new one.
 
     Returns:
-        TestClient instance with mocked dependencies
+        TestClient instance with mocked dependencies and startup events triggered
 
     Example:
         client = create_test_client()
@@ -76,11 +76,15 @@ def create_test_client(mock_game: Optional[MockGame] = None) -> TestClient:
     if mock_game is None:
         mock_game = MockGame()
 
-    # Inject mock game into app state
+    # Inject mock game into app state BEFORE creating TestClient
+    # This ensures the game is available during lifespan startup
     app.state.game_obj = mock_game
 
-    # Create and return TestClient
-    return TestClient(app)
+    # Create TestClient and explicitly trigger startup events
+    client = TestClient(app)
+    client.__enter__()  # Trigger lifespan startup
+
+    return client
 
 
 def create_authenticated_client(mock_game: Optional[MockGame] = None) -> tuple[TestClient, str, Dict[str, str]]:

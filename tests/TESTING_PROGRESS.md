@@ -11,12 +11,13 @@
 **Tests**: 6/6 passing
 **Completion Date**: 2025-01-23
 
-## Phase 1: Simple Routes ⏳
-- [ ] test_health_endpoints_unit_test.py (3 tests)
-- [ ] test_auth_unit_test.py (6 tests)
+## Phase 1: Simple Routes ✅
+- [x] test_health_endpoints_unit_test.py (3 tests)
+- [x] test_auth_unit_test.py (7 tests)
 
-**Status**: ⏳ PENDING
-**Tests**: 0/9
+**Status**: ✅ COMPLETE
+**Tests**: 10/10 passing
+**Completion Date**: 2025-01-23
 
 ## Phase 2: Query Routes
 - [ ] test_session_queries_unit_test.py (4 tests)
@@ -50,17 +51,17 @@
 
 ## Overall Progress
 
-**Total Tests**: 6 / 42 (14%)
-**Phases Complete**: 1 / 5 (20%)
-**Coverage**: N/A (routes not yet tested)
+**Total Tests**: 16 / 48 (33%)
+**Phases Complete**: 2 / 5 (40%)
+**Coverage**: N/A (will measure after Phase 5)
 
 ---
 
 ## Current Status
 - **Last Updated**: 2025-01-23
-- **Phase Completed**: Phase 0 ✅
-- **Next Phase**: Phase 1 - Simple Routes
-- **Next File**: test_health_endpoints_unit_test.py
+- **Phase Completed**: Phase 1 ✅
+- **Next Phase**: Phase 2 - Query Routes
+- **Next File**: test_session_queries_unit_test.py
 
 ---
 
@@ -123,16 +124,26 @@
 - **Solution**: Updated conftest.py to add both backend/ and project root to sys.path
 - **Status**: ✅ Resolved
 
+**Issue 3**: Environment variables required
+- **Problem**: FastAPI Settings validation failed - SECRET_KEY required but not set
+- **Solution**: Added environment variable setup in conftest.py before imports
+- **Status**: ✅ Resolved
+
+**Issue 4**: TestClient lifespan events not triggering
+- **Problem**: Routes returned 404 because FastAPI lifespan didn't run (routes registered in lifespan)
+- **Solution**: Explicitly call `client.__enter__()` in create_test_client() to trigger startup events
+- **Status**: ✅ Resolved
+
 ---
 
 ## Next Steps
 
 1. ✅ Phase 0 Complete - Foundation validated
-2. ⏳ Start Phase 1 - Create test_health_endpoints_unit_test.py
-3. ⏳ Validate health endpoint tests pass
-4. ⏳ Create test_auth_unit_test.py
-5. ⏳ Validate authentication tests pass
-6. ⏳ Complete Phase 1 checkpoint
+2. ✅ Phase 1 Complete - Health + Auth tests passing
+3. ⏳ Start Phase 2 - Create test_session_queries_unit_test.py
+4. ⏳ Validate session query tests pass
+5. ⏳ Create test_game_state_unit_test.py
+6. ⏳ Complete Phase 2 checkpoint
 
 ---
 
