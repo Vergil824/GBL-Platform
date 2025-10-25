@@ -3,10 +3,15 @@ import { useNavigate } from "react-router-dom";
 
 import { socket } from "@/lib/socket";
 
+interface LeaderboardEntry {
+  name: string;
+  score: number;
+}
+
 type LeaderboardState = {
   active?: boolean;
   questionMeta?: { index?: number; total?: number };
-  entries?: Array<Record<string, unknown>>;
+  entries?: LeaderboardEntry[];
   summary?: Record<string, unknown>;
   remaining?: number;
 };
@@ -52,6 +57,29 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
     ? `Ready for question ${questionIndex + 1}?`
     : "Session complete";
 
+  const summaryStats = useMemo(() => {
+    const scores = state.entries?.map(entry => entry.score) || [];
+
+    if (scores.length === 0) {
+      return [
+        { label: "Average Score", value: '—' },
+        { label: "Highest Score", value: '—' },
+        { label: "Above 80", value: '—' },
+      ];
+    }
+
+    const totalScore = scores.reduce((acc, score) => acc + score, 0);
+    const averageScore = (totalScore / scores.length).toFixed(1); 
+    const highestScore = Math.max(...scores);
+    const countAbove80 = scores.filter(score => score > 80).length;
+
+    return [
+      { label: "Average Score", value: averageScore },
+      { label: "Highest Score", value: highestScore },
+      { label: "Above 80", value: countAbove80 },
+    ];
+  }, [state.entries]);
+
   const title = useMemo(() => {
     if (questionIndex > 0) {
       return `Question ${questionIndex} Results`;
@@ -95,21 +123,23 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
   }, []);
 
   useEffect(() => {
-    function onMessage(payload: SocketMessage) {
-      if (payload.type === "PM_QN") {
+    const handleMessage = (rawData: any) => {
+      const data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+
+      if (data.type === "PM_QN") {
         setAdvancing(false);
         navigate("/tutor/game-dashboard", { replace: true });
         return;
       }
-      const parsed = parseLeaderboard(payload);
+      const parsed = parseLeaderboard(data);
       if (parsed) {
         setState(parsed);
         setAdvancing(false);
       }
     }
-    socket.on("message", onMessage);
+    socket.on("message", handleMessage);
     return () => {
-      socket.off("message", onMessage);
+      socket.off("message", handleMessage);
     };
   }, [navigate]);
 
@@ -145,11 +175,24 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
     }
   };
 
-  const placeholderEntries = useMemo(() => {
-    const existing = (state.entries && state.entries.length) || 0;
-    const target = Math.max(8, existing);
-    return Array.from({ length: target }, (_, idx) => idx + 1);
-  }, [state.entries]);
+  const handleEndGame = async () => {
+    if (advancing) return;
+       
+    try {
+        setAdvancing(true);
+        const res = await fetch("/api/tutor/game/end", {
+            method: "POST",
+            credentials: 'include',
+        });
+        if (!res.ok) throw new Error("Failed to end the game.");
+        
+        navigate('/tutor', { replace: true });
+
+    } catch (err: any) {
+        setError(err?.message || "Failed to end the game.");
+        setAdvancing(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#38E87A] flex flex-col">
@@ -188,36 +231,39 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
                   Leaderboard
                 </div>
                 <div className="space-y-3">
-                  {placeholderEntries.map((rank) => (
-                    <div
-                      key={rank}
-                      className={`border-2 border-black rounded-xl px-4 py-4 shadow-[6px_6px_0px_rgba(0,0,0,0.75)] ${
-                        rank <= 3 ? "bg-yellow-100" : "bg-gray-100"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full border-2 border-black bg-white flex items-center justify-center font-black text-gray-600">
-                            #{rank}
-                          </div>
-                          <div className="flex flex-col">
-                            <div className="text-lg font-black uppercase tracking-[0.3em] text-gray-900">
-                              Coming soon
+                  {state.entries && state.entries.length > 0 ? (
+                    state.entries.map((entry, index) => (
+                      <div
+                        key={index}
+                        className={`border-2 border-black rounded-xl px-4 py-4 shadow-[6px_6px_0px_rgba(0,0,0,0.75)] ${
+                          index < 3 ? "bg-yellow-100" : "bg-gray-100"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full border-2 border-black bg-white flex items-center justify-center font-black text-gray-600">
+                              #{index + 1}
                             </div>
+                            <div className="flex flex-col">
+                              <div className="text-lg font-black uppercase tracking-[0.3em] text-gray-900">
+                                {entry.name}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-3xl font-black text-gray-800">{entry.score}</div>
                             <div className="text-xs uppercase tracking-[0.3em] text-gray-500">
-                              Awaiting score data
+                              Total points
                             </div>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-3xl font-black text-gray-800">—</div>
-                          <div className="text-xs uppercase tracking-[0.3em] text-gray-500">
-                            Total points
                           </div>
                         </div>
                       </div>
+                    ))
+                  ) : (
+                    <div className="text-center text-gray-500 py-4">
+                      No scores recorded yet.
                     </div>
-                  ))}
+                  )}
                 </div>
               </section>
 
@@ -226,13 +272,13 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
                   Question summary
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {["Average Score", "Highest Score", "Above 80"].map((label) => (
+                  {summaryStats.map((stat) => (
                     <div
-                      key={label}
+                      key={stat.label}
                       className="border-2 border-black rounded-lg bg-gray-100 px-4 py-5 text-center shadow-[6px_6px_0px_rgba(0,0,0,0.75)]"
                     >
-                      <div className="text-2xl font-black text-gray-800">—</div>
-                      <div className="mt-1 text-xs uppercase tracking-[0.3em] text-gray-600">{label}</div>
+                      <div className="text-2xl font-black text-gray-800">{stat.value}</div>
+                      <div className="mt-1 text-xs uppercase tracking-[0.3em] text-gray-600">{stat.label}</div>
                     </div>
                   ))}
                 </div>
@@ -240,21 +286,18 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
             </>
           )}
 
-          <footer className="flex flex-col md:flex-row items-center justify-between gap-4 pt-4">
+          <footer className="flex flex-col md:flex-row items-center justify-center gap-4 pt-4">
             <div className="text-xs font-semibold uppercase tracking-[0.35em] text-gray-700">
-              Tutor controls: you may continue when ready.
+              {nextQuestionLabel}
             </div>
             <div className="flex items-center gap-3">
-              <button
-                onClick={handleContinue}
-                disabled={!canContinue || advancing}
-                className="px-6 py-3 border-2 border-black rounded-lg font-black uppercase tracking-[0.35em] shadow-[6px_6px_0px_rgba(0,0,0,0.85)] bg-green-300 text-green-900 disabled:bg-gray-400 disabled:text-gray-600 disabled:shadow-none"
-              >
-                {advancing ? "Advancing..." : `Continue to Next Question`}
-              </button>
-              <span className="text-xs uppercase tracking-[0.3em] text-gray-700 bg-white border-2 border-black rounded-md px-3 py-2 shadow-[4px_4px_0px_rgba(0,0,0,0.75)]">
-                {nextQuestionLabel}
-              </span>
+                <button
+                    onClick={handleEndGame}
+                    disabled={advancing}
+                    className="px-6 py-3 border-2 border-black rounded-lg font-black uppercase tracking-[0.35em] shadow-[6px_6px_0px_rgba(0,0,0,0.85)] bg-red-500 text-white hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:translate-y-1 active:translate-x-1 active:shadow-none disabled:bg-gray-400 disabled:text-gray-600 disabled:shadow-none disabled:transform-none"
+                >
+                    {advancing ? "Ending..." : `End Game`}
+                </button>
             </div>
           </footer>
         </div>

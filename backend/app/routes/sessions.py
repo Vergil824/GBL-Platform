@@ -39,7 +39,7 @@ async def get_lobby(request: Request):
     return {"players": names}
 
 
-@router.get("/game/review")
+@router.get("/api/game/review")
 async def get_review_state(request: Request):
     """
         Get review state for clients.
@@ -63,7 +63,7 @@ async def get_review_state(request: Request):
     }
 
 
-@router.get("/game/leaderboard")
+@router.get("/api/game/leaderboard")
 async def get_leaderboard_state(request: Request):
     """
         Get leaderboard state.

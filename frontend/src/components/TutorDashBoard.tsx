@@ -21,9 +21,9 @@ export default function TutorDashBoard({onLogout}: TutorDashboardPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-orange-200">
+    <div className="min-h-screen bg-orange-200 flex flex-col">
       {/* Header */}
-      <header className="border-b-2 bg-white/30 px-8 py-6 sticky top-0 z-10">
+      <header className="border-b-4 border-black bg-orange-100 px-8 py-6 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <h1 className="text-black text-xl md:text-2xl font-bold uppercase tracking-widest">Tutor Dashboard</h1>
@@ -41,54 +41,28 @@ export default function TutorDashBoard({onLogout}: TutorDashboardPageProps) {
       </header>
 
       {/* Gray section limits to dashboard content */}
-      <section className="bg-orange-200 w-full">
-        <div className="max-w-5xl mx-auto p-6 space-y-6">
-          {/* Title */}
-          <div className="text-center">
-            <div className="text-3xl font-bold text-gray-800">Dashboard</div>
-            <div className="mt-4 h-px bg-black" />
-          </div>
-
+      <main className="bg-orange-200 w-full flex-grow flex items-center">
+        <div className="w-full max-w-5xl mx-auto p-6 space-y-6">
           {/* Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pb-10">
+          <div className="flex justify-center">
             {/* Create Game */}
-            <div className="group">
+            <div className="group w-full sm:w-1/2">
             <button
               onClick={goCreateGame}
-              className="w-full aspect-[4/3] border-4 border-black bg-green-400 shadow-[8px_8px_0px_#000] rounded-lg flex flex-col items-center justify-center 
-              text-center h-full transition-all group-hover:shadow-none group-hover:translate-x-[8px] group-hover:translate-y-[8px] group-active:bg-green-500"
+              className="w-full aspect-[4/3] border-4 border-black bg-orange-100 shadow-[8px_8px_0px_#000] rounded-lg flex flex-col items-center justify-center 
+              text-center h-full transition-all group-hover:shadow-none group-hover:translate-x-[8px] group-hover:translate-y-[8px]"
              >
-             <div className="text-4xl mb-4">🕹️</div>
-             <div className="text-lg font-semibold text-neutral-900">Create Game</div>
+             <div className="text-7xl mb-4 transform transition-transform duration-300 ease-in-out
+             group-hover:scale-110 group-hover:rotate-[-20deg]">
+              🕹️
+             </div>
+             <div className="text-xl font-semibold text-neutral-900">Create Game</div>
             </button>
             </div>
 
-            {/* Game History (placeholder) */}
-            <div className="group">
-              <button
-                onClick={() => {}}
-                className="w-full p-6 md:p-8 border-4 border-black bg-blue-400 shadow-[8px_8px_0px_#000] rounded-lg flex flex-col items-center justify-center 
-                text-center h-full transition-all group-hover:shadow-none group-hover:translate-x-[8px] group-hover:translate-y-[8px] group-active:bg-blue-500"
-              >
-                <div className="text-4xl mb-4">📜</div>
-              <div className="text-lg font-semibold text-neutral-900">Game History</div>
-              </button>
-            </div>
-
-            {/* Saved Questions (placeholder) */}
-            <div className="group">
-              <button
-                onClick={() => {}}
-                className="w-full p-6 md:p-8 border-4 border-black bg-yellow-400 shadow-[8px_8px_0px_#000] rounded-lg flex flex-col items-center justify-center 
-                text-center h-full transition-all group-hover:shadow-none group-hover:translate-x-[8px] group-hover:translate-y-[8px] group-active:bg-yellow-500"
-              >
-              <div className="text-4xl mb-4">💾</div>
-              <div className="text-lg font-semibold text-neutral-900">Saved Questions</div>
-              </button>
-            </div>
           </div>
         </div>
-      </section>
+      </main>
     </div>
   )
 }

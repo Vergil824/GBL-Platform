@@ -15,6 +15,8 @@
 import { socket } from '@/lib/socket'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { Squircle } from 'ldrs/react'
+import 'ldrs/react/Squircle.css'
 
 type QuestionData = {
   type: 'plain' | 'mcq'
@@ -203,9 +205,17 @@ export default function StudentAnswerPage() {
             Great work, {playerName}!
           </p>
 
-          <div className="bg-yellow-100 border-3 border-black rounded-lg p-6">
+          <div className="bg-yellow-100 border-3 border-black rounded-lg p-6 flex items-center justify-center gap-4">
+            <Squircle
+              size="37"
+              stroke="5"
+              strokeLength="0.15"
+              bgOpacity="0.1"
+              speed="0.9"
+              color="black" 
+            />
             <p className="text-xl font-bold text-black">
-              ⏳ Waiting for other students...
+              Waiting for other students...
             </p>
           </div>
         </main>

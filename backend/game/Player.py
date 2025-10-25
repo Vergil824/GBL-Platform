@@ -10,6 +10,7 @@ class Player:
         self.display_name = display_name
         self.ID = websocket_id
         self.parent = parent
+        self.score = 0
         
     def send(self, msg:WebsocketPayload):
         '''
@@ -20,3 +21,6 @@ class Player:
         
     def __hash__(self):
         return hash(self.ID)
+    
+    def add_score(self, points: int):
+        self.score += points

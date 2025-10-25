@@ -54,6 +54,17 @@ export default function StudentWaitingPage() {
         }
       }
 
+      if (data?.type === 'PM_LEADERBOARD') {
+        console.log('[StudentWaiting] PM_LEADERBOARD received, navigating to leaderboard.');
+        const pin = sessionStorage.getItem("student_pin");
+        if (pin) {
+          navigate(`/student/${pin}/leaderboard`, { replace: true });
+        } else {
+          navigate('/student', { replace: true });
+        }
+        return;
+      }
+
       // Game ended
       if (data?.type === 'GAME_ENDED') {
         console.log('[StudentWaiting] GAME_ENDED received')

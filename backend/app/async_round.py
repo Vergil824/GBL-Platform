@@ -236,11 +236,11 @@ class AsyncRound:
             results.append(result_entry)
 
         # Broadcast results to students (optional - for "See Tutor's screen" page)
-        """
+        
         payload = WebsocketPayload("PM_RESP", json.dumps(results))
         for p in self.existing_players:
             await self.send_to_player(p, payload)
-        """
+        
         
         # Update game review payload for tutor
         game = self.async_round_handler.game
@@ -416,8 +416,13 @@ class AsyncRound:
                         try:
                             print(response_json)
                             parsed = json.loads(response_json)
-                            self.ai_responses[player] = AIResponse.from_dict(parsed)
+                            ai_response_obj = AIResponse.from_dict(parsed)
+                            self.ai_responses[player] = ai_response_obj
                             print(f"[AsyncRound] Received AI grading for {player.display_name}")
+
+                            if ai_response_obj.score > 0:
+                                player.add_score(ai_response_obj.score)
+                                print(f"[AsyncRound] Added {ai_response_obj.score} to {player.display_name}'s total. New score: {player.score}")
                         except Exception as e:
                             print(f"[AsyncRound] Failed to parse AI response for {player.display_name}: {e}")
                             # Store raw response as fallback
