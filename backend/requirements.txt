@@ -12,3 +12,6 @@ pydantic
 itsdangerous
 python-dotenv
 google-genai
+pytest-asyncio
+pytest
+pytest-cov

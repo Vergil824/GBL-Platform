@@ -1446,15 +1446,35 @@ class TestMCQFormattingException:
         assert grading["SCORE"] == 0
 
 
-# Commented out as requested by user - line 325-326 appears to be unreachable code
-# due to logic contradiction in line 312: was_blank_auto_submit = first_entry and ...
-# which means was_blank_auto_submit can only be True when first_entry=True,
-# but line 324 is in the else branch where first_entry=False.
-#
-# class TestLateSubmissionFromBlankAutoSubmit:
-#     """Test late submission updating from blank auto-submit"""
-#     
-#     @pytest.mark.asyncio
-#     async def test_late_submission_from_blank_sends_to_ai(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
-#         """Test late submission from blank auto-submit sends to AI - line 325-326 (UNREACHABLE CODE)"""
-#         pass
+class TestLateSubmissionFromBlankAutoSubmit:
+    """Tests for updating from previously auto-submitted blank to a real answer"""
+    
+    @pytest.mark.asyncio
+    async def test_late_submission_from_blank_sends_to_ai(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """When previous response was auto-submitted blank, a non-empty resubmission should trigger AI grading"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain", "data": {
+                "title": "Test",
+                "scenario": "Test",
+                "questionText": "Test?",
+                "marking_criteria": "Test"
+            }},
+            ai_instance=mock_ai_instance
+        )
+        
+        # Allow submissions in this phase
+        round_obj.round_state = "ANSWERING"
+        
+        # Simulate prior auto-submitted blank (as done by _auto_submit_missing_players)
+        round_obj.player_responses[mock_players[0]] = ""
+        round_obj.response_order.append(mock_players[0])
+        
+        # Now player submits a real, non-empty answer
+        msg = WebsocketPayload("PM_SUBM", json.dumps({"answer": "My late answer"}))
+        await round_obj.on_msg(mock_players[0], msg)
+        await asyncio.sleep(0.1)
+        
+        # Should have sent to AI and updated stored response
+        assert mock_ai_instance.send_query.called
+        assert round_obj.player_responses[mock_players[0]]["answer"] == "My late answer"

@@ -308,8 +308,10 @@ class AsyncRound:
                 parsed = content.body
             
             # Record submission (idempotent)
+            prev_response = self.player_responses.get(sender)
             first_entry = sender not in self.player_responses
-            was_blank_auto_submit = first_entry and self.player_responses.get(sender) == ""
+            # Detect only the auto-submitted blank case (not first entry, and previous was blank)
+            was_blank_auto_submit = (not first_entry and prev_response == "")
             self.player_responses[sender] = parsed
 
             # Determine if we should send to AI for grading
