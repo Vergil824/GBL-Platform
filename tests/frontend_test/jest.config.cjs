@@ -65,7 +65,7 @@ module.exports = {
   coveragePathIgnorePatterns: [
     '<rootDir>/jest.setup.ts',
     '<rootDir>/unit_test/',
-    '<rootDir>/../../frontend/src/components/ui/**',
+    '<rootDir>/../../frontend/src/components/ui/',
   ],
   coverageDirectory: '<rootDir>/../reports/frontend_unit',
   coverageProvider: 'babel',
