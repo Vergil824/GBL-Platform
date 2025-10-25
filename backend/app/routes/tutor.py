@@ -486,6 +486,97 @@ async def navigate_review(
     return { "success": moved, **state }
 
 
+@router.post("/score/override")
+async def override_student_score(
+    data: Dict[str, Any],
+    request: Request,
+    _: bool = Depends(verify_tutor_token)
+):
+    """
+    Override a student's score manually.
+    Used when tutor wants to adjust AI grading or provide manual grading.
+    """
+    game = get_game_from_request(request)
+    
+    if not game:
+        raise HTTPException(status_code=500, detail="Game not initialized")
+    
+    # Extract request data
+    student_name = data.get("studentName")
+    new_score = data.get("newScore")
+    reason = data.get("reason")
+    question_index = data.get("questionIndex")
+    
+    # Validate input
+    if not student_name:
+        raise HTTPException(status_code=400, detail="Student name is required")
+    
+    if new_score is None or not isinstance(new_score, (int, float)):
+        raise HTTPException(status_code=400, detail="Valid score is required")
+    
+    new_score = int(new_score)
+    if new_score < 0 or new_score > 100:
+        raise HTTPException(status_code=400, detail="Score must be between 0 and 100")
+    
+    if not reason or not reason.strip():
+        raise HTTPException(status_code=400, detail="Reason for override is required")
+    
+    # Find the student
+    student_player = None
+    if hasattr(game, 'player_list') and hasattr(game.player_list, 'players'):
+        for player in game.player_list.players:
+            if player.display_name == student_name:
+                student_player = player
+                break
+    
+    if not student_player:
+        raise HTTPException(status_code=404, detail=f"Student '{student_name}' not found")
+    
+    # Get current score for logging
+    original_score = student_player.score
+    
+    # Calculate the score difference and apply it
+    # We need to find what the student's score was for this specific question
+    # and adjust their total accordingly
+    
+    # For now, we'll assume the override is for the most recent question
+    # In a more sophisticated system, you might track per-question scores
+    
+    # If this is the first time grading this question, just add the score
+    # If it's an override, we need to subtract the old score and add the new one
+    
+    # For simplicity, we'll track overrides in the player object
+    if not hasattr(student_player, 'score_overrides'):
+        student_player.score_overrides = {}
+    
+    # Store the override information
+    override_key = f"question_{question_index}" if question_index is not None else "current_question"
+    old_question_score = student_player.score_overrides.get(override_key, 0)
+    
+    # Adjust total score: remove old question score, add new score
+    student_player.score = student_player.score - old_question_score + new_score
+    student_player.score_overrides[override_key] = new_score
+    
+    # Log the override
+    print(f"[ScoreOverride] Tutor overrode {student_name}'s score:")
+    print(f"  Question: {override_key}")
+    print(f"  Old question score: {old_question_score}")
+    print(f"  New question score: {new_score}")
+    print(f"  Total score change: {student_player.score - original_score}")
+    print(f"  New total score: {student_player.score}")
+    print(f"  Reason: {reason}")
+    
+    return {
+        "success": True,
+        "message": f"Score override applied for {student_name}",
+        "student_name": student_name,
+        "old_total_score": original_score,
+        "new_total_score": student_player.score,
+        "question_score": new_score,
+        "reason": reason
+    }
+
+
 @router.post("/game/leaderboard")
 async def show_leaderboard(
     request: Request,

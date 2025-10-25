@@ -34,31 +34,49 @@ class MockAI:
         self.response_queue: asyncio.Queue = asyncio.Queue()
         self.canned_responses: Dict[str, str] = {}
         self.default_response: Dict[str, Any] = {
-            "score": 85,
-            "total_score": 100,
-            "explanation": "Good answer with room for improvement.",
-            "mission_debriefing": {
-                "criteria_breakdown": [
-                    {
-                        "criterion": "Understanding of concept",
-                        "points_earned": 20,
-                        "points_possible": 25,
-                        "feedback": "Demonstrated solid understanding."
-                    },
-                    {
-                        "criterion": "Application of knowledge",
-                        "points_earned": 40,
-                        "points_possible": 50,
-                        "feedback": "Applied knowledge effectively."
-                    },
-                    {
-                        "criterion": "Completeness",
-                        "points_earned": 25,
-                        "points_possible": 25,
-                        "feedback": "Answer was complete."
-                    }
-                ]
-            }
+            "SESSION LOG": "The Shadows in the Backlog",
+            "THE PLAYER'S MOVE": (
+                "Faced with a development jungle where crucial infrastructure work was being swallowed "
+                "by the quicksand of 'feature pressure,' the player, Vergil, refused to let his team "
+                "operate in the dark. He proposed a radical act of transparency: making the invisible visible. "
+                "He advocated for treating foundational tasks—architecture, research, and technical debt—not as "
+                "afterthoughts hidden in other tickets, but as first-class citizens in the backlog. These 'enabler stories' "
+                "would have their own value, their own acceptance criteria, and their own place in the sprint, ensuring that "
+                "the team was building not just for today, but for a sustainable future."
+            ),
+            "AI NARRATOR": (
+                "The effect was immediate and profound. The once-murky backlog, a swamp of poorly defined feature requests, "
+                "became a clear, strategic map. Stakeholders, who had previously only understood feature points, could now see "
+                "a direct link between an 'enabler' story for a new database and the fast-loading user dashboard they craved. "
+                "The team's planning sessions transformed from tense guessing games into mature, data-driven conversations about "
+                "trade-offs. By making the cost of long-term health visible, Vergil empowered the entire team to make smarter decisions, "
+                "resulting in a more predictable velocity and a far more robust final product."
+            ),
+            "OUTCOME": "MISSION SUCCESS",
+            "SCORE": "100",
+            "MISSION DEBRIEFING": {
+                "Overall Analysis": (
+                    "This is a flawless response. The player has provided a comprehensive, well-articulated, and textbook-perfect "
+                    "solution to a common and difficult Agile challenge. The answer demonstrates not just knowledge of the terms, "
+                    "but a deep, practical understanding of the underlying principles of value delivery and sustainable pace."
+                ),
+                "Rubric Breakdown": [
+                    "Clarity and Viability of Solution (40/40 pts): The proposed solution is exceptionally clear and actionable. "
+                    "The player describes not just what to do (create enabler stories) but how to do it effectively (give them clear "
+                    "outcomes, link to features, schedule them alongside value stories).",
+                    "Value-Orientation (30/30 pts): The answer is relentlessly focused on value. It brilliantly connects seemingly "
+                    "non-valuable technical work back to the ultimate business value it enables, which is the key to getting stakeholder buy-in.",
+                    "Agile Principles (20/20 pts): This response is a masterclass in Agile principles. It champions Transparency "
+                    "(making all work visible), Sustainable Pace (balancing short and long-term needs), and Simplicity (by providing "
+                    "a clean way to manage complexity).",
+                    "Terminology (10/10 pts): The player's use of Agile and SAFe terminology—'enabler stories,' 'spikes,' 'cadence'—"
+                    "is precise and correct. They are not just buzzwords; they are used in the proper context to build a coherent strategy."
+                ],
+            },
+            "SURVIVAL TIP": (
+                "In the jungle of development, the work that is not visible on the backlog does not exist. "
+                "To build a sustainable path, you must make the foundational work a first-class citizen."
+            ),
         }
         self._simulate_delay = False
         self._should_error = False
@@ -177,29 +195,47 @@ class MockAI:
         self._simulate_delay = False
         self._should_error = False
         self.default_response = {
-            "score": 85,
-            "total_score": 100,
-            "explanation": "Good answer with room for improvement.",
-            "mission_debriefing": {
-                "criteria_breakdown": [
-                    {
-                        "criterion": "Understanding of concept",
-                        "points_earned": 20,
-                        "points_possible": 25,
-                        "feedback": "Demonstrated solid understanding."
-                    },
-                    {
-                        "criterion": "Application of knowledge",
-                        "points_earned": 40,
-                        "points_possible": 50,
-                        "feedback": "Applied knowledge effectively."
-                    },
-                    {
-                        "criterion": "Completeness",
-                        "points_earned": 25,
-                        "points_possible": 25,
-                        "feedback": "Answer was complete."
-                    }
-                ]
-            }
+            "SESSION LOG": "The Shadows in the Backlog",
+            "THE PLAYER'S MOVE": (
+                "Faced with a development jungle where crucial infrastructure work was being swallowed "
+                "by the quicksand of 'feature pressure,' the player, Vergil, refused to let his team "
+                "operate in the dark. He proposed a radical act of transparency: making the invisible visible. "
+                "He advocated for treating foundational tasks—architecture, research, and technical debt—not as "
+                "afterthoughts hidden in other tickets, but as first-class citizens in the backlog. These 'enabler stories' "
+                "would have their own value, their own acceptance criteria, and their own place in the sprint, ensuring that "
+                "the team was building not just for today, but for a sustainable future."
+            ),
+            "AI NARRATOR": (
+                "The effect was immediate and profound. The once-murky backlog, a swamp of poorly defined feature requests, "
+                "became a clear, strategic map. Stakeholders, who had previously only understood feature points, could now see "
+                "a direct link between an 'enabler' story for a new database and the fast-loading user dashboard they craved. "
+                "The team's planning sessions transformed from tense guessing games into mature, data-driven conversations about "
+                "trade-offs. By making the cost of long-term health visible, Vergil empowered the entire team to make smarter decisions, "
+                "resulting in a more predictable velocity and a far more robust final product."
+            ),
+            "OUTCOME": "MISSION SUCCESS",
+            "SCORE": "100",
+            "MISSION DEBRIEFING": {
+                "Overall Analysis": (
+                    "This is a flawless response. The player has provided a comprehensive, well-articulated, and textbook-perfect "
+                    "solution to a common and difficult Agile challenge. The answer demonstrates not just knowledge of the terms, "
+                    "but a deep, practical understanding of the underlying principles of value delivery and sustainable pace."
+                ),
+                "Rubric Breakdown": [
+                    "Clarity and Viability of Solution (40/40 pts): The proposed solution is exceptionally clear and actionable. "
+                    "The player describes not just what to do (create enabler stories) but how to do it effectively (give them clear "
+                    "outcomes, link to features, schedule them alongside value stories).",
+                    "Value-Orientation (30/30 pts): The answer is relentlessly focused on value. It brilliantly connects seemingly "
+                    "non-valuable technical work back to the ultimate business value it enables, which is the key to getting stakeholder buy-in.",
+                    "Agile Principles (20/20 pts): This response is a masterclass in Agile principles. It champions Transparency "
+                    "(making all work visible), Sustainable Pace (balancing short and long-term needs), and Simplicity (by providing "
+                    "a clean way to manage complexity).",
+                    "Terminology (10/10 pts): The player's use of Agile and SAFe terminology—'enabler stories,' 'spikes,' 'cadence'—"
+                    "is precise and correct. They are not just buzzwords; they are used in the proper context to build a coherent strategy."
+                ],
+            },
+            "SURVIVAL TIP": (
+                "In the jungle of development, the work that is not visible on the backlog does not exist. "
+                "To build a sustainable path, you must make the foundational work a first-class citizen."
+            ),
         }
