@@ -1091,3 +1091,370 @@ class TestAnsweringPhaseWithEmptyPlayers:
         
         # Should complete without error
         assert len(round_obj.player_responses) == 0
+
+
+class TestSubmissionBranches:
+    """Test multiple conditional branches in submission handling"""
+    
+    @pytest.mark.asyncio
+    async def test_resubmit_non_blank_without_auto_submit(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test resubmission of non-blank answer (not from auto-submit) - else branch in line 322-328"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain", "data": {"questionText": "Test?"}},
+            ai_instance=mock_ai_instance
+        )
+        round_obj.round_state = "ANSWERING"
+        
+        # First submission (not blank)
+        msg1 = WebsocketPayload("PM_SUBM", json.dumps({"answer": "First non-blank answer"}))
+        await round_obj.on_msg(mock_players[0], msg1)
+        await asyncio.sleep(0.1)
+        
+        # Record AI calls after first submission
+        first_submission_calls = mock_ai_instance.send_query.call_count
+        
+        # Second submission (resubmit) - should NOT send to AI again since it's not from blank auto-submit
+        msg2 = WebsocketPayload("PM_SUBM", json.dumps({"answer": "Second answer"}))
+        await round_obj.on_msg(mock_players[0], msg2)
+        await asyncio.sleep(0.1)
+        
+        # Verify it updated the response but didn't send to AI again
+        assert round_obj.player_responses[mock_players[0]]["answer"] == "Second answer"
+        # send_query should be called exactly once (only for first submission)
+        assert mock_ai_instance.send_query.call_count == first_submission_calls  # No additional calls
+    
+    @pytest.mark.asyncio
+    async def test_submission_with_whitespace_only_answer(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test submission with only whitespace doesn't send to AI - line 344-357"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain", "data": {"questionText": "Test?"}},
+            ai_instance=mock_ai_instance
+        )
+        round_obj.round_state = "ANSWERING"
+        
+        # Submit answer with only whitespace
+        msg = WebsocketPayload("PM_SUBM", json.dumps({"answer": "   \n\t  "}))
+        await round_obj.on_msg(mock_players[0], msg)
+        await asyncio.sleep(0.1)
+        
+        # Should not send to AI
+        assert not mock_ai_instance.send_query.called
+        assert mock_players[0] in round_obj.player_responses
+    
+    @pytest.mark.asyncio
+    async def test_submission_with_list_answer(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test submission where answer is a list (non-dict, non-str) - line 336-342"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain", "data": {
+                "title": "Test",
+                "scenario": "Test",
+                "questionText": "Test?",
+                "marking_criteria": "Test"
+            }},
+            ai_instance=mock_ai_instance
+        )
+        round_obj.round_state = "ANSWERING"
+        
+        # Submit answer as a list (unusual but should be handled)
+        msg = WebsocketPayload("PM_SUBM", json.dumps(["answer1", "answer2"]))
+        await round_obj.on_msg(mock_players[0], msg)
+        await asyncio.sleep(0.1)
+        
+        # Should convert list to string and send to AI
+        assert mock_ai_instance.send_query.called
+        assert mock_players[0] in round_obj.player_responses
+    
+    @pytest.mark.asyncio
+    async def test_submission_with_integer_answer(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test submission where answer is an integer - line 336-342"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain", "data": {
+                "title": "Test",
+                "scenario": "Test", 
+                "questionText": "Test?",
+                "marking_criteria": "Test"
+            }},
+            ai_instance=mock_ai_instance
+        )
+        round_obj.round_state = "ANSWERING"
+        
+        # Submit answer as an integer
+        msg = WebsocketPayload("PM_SUBM", json.dumps(42))
+        await round_obj.on_msg(mock_players[0], msg)
+        await asyncio.sleep(0.1)
+        
+        # Should convert to string and send to AI
+        assert mock_ai_instance.send_query.called
+        assert mock_players[0] in round_obj.player_responses
+    
+    @pytest.mark.asyncio
+    async def test_ai_grading_preparation_exception(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test exception during AI grading preparation - line 358-359"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain", "data": None},  # Missing data will cause error
+            ai_instance=mock_ai_instance
+        )
+        round_obj.round_state = "ANSWERING"
+        
+        # Submit answer - should catch exception in AI grading preparation
+        msg = WebsocketPayload("PM_SUBM", json.dumps({"answer": "test answer"}))
+        await round_obj.on_msg(mock_players[0], msg)
+        await asyncio.sleep(0.1)
+        
+        # Should have recorded the response even though AI grading failed
+        assert mock_players[0] in round_obj.player_responses
+        # AI should not have been called due to exception
+        assert not mock_ai_instance.send_query.called
+    
+    @pytest.mark.asyncio
+    async def test_blank_resubmission_with_empty_parsed(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test updating from blank auto-submit but with empty parsed value - line 324"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain", "data": {"questionText": "Test?"}},
+            ai_instance=mock_ai_instance
+        )
+        
+        # Setup blank auto-submit
+        round_obj.player_responses[mock_players[0]] = ""
+        round_obj.response_order.append(mock_players[0])
+        round_obj.round_state = "ANSWERING"
+        
+        # Submit still empty value
+        msg = WebsocketPayload("PM_SUBM", json.dumps({"answer": ""}))
+        await round_obj.on_msg(mock_players[0], msg)
+        await asyncio.sleep(0.1)
+        
+        # Should update response but not send to AI (empty)
+        assert round_obj.player_responses[mock_players[0]]["answer"] == ""
+        assert not mock_ai_instance.send_query.called
+
+
+class TestFormatResponseBranches:
+    """Test multiple conditional branches in response formatting"""
+    
+    @pytest.mark.asyncio
+    async def test_plain_response_dict_with_no_answer_or_body(self, mock_round_handler, mock_players, mock_sio):
+        """Test plain response dict with neither answer nor body - should use json.dumps - line 424-426"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain"}
+        )
+        
+        # Response dict with other fields but no answer or body
+        response = {"some_field": "some_value", "another": 123}
+        text, grading = round_obj._format_response_for_display(response, mock_players[0])
+        
+        # Should use json.dumps as fallback
+        assert "some_field" in text
+        assert "some_value" in text
+        assert grading is None
+    
+    @pytest.mark.asyncio
+    async def test_plain_response_dict_with_empty_answer_and_body(self, mock_round_handler, mock_players, mock_sio):
+        """Test plain response dict with empty answer and body fields - line 426"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "plain"}
+        )
+        
+        # Response with None values for both answer and body
+        response = {"answer": None, "body": None, "extra": "data"}
+        text, grading = round_obj._format_response_for_display(response, mock_players[0])
+        
+        # Should use json.dumps as fallback
+        assert "extra" in text or "data" in text
+        assert grading is None
+
+
+class TestProcessAIResponsesBranches:
+    """Test multiple conditional branches in AI response processing"""
+    
+    @pytest.mark.asyncio
+    async def test_process_multiple_ai_responses_consecutively(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test while loop processes multiple AI responses - line 542-545"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            ai_instance=mock_ai_instance
+        )
+        
+        # Add multiple pending AI responses
+        round_obj.pending_ai_responses.add(mock_players[0])
+        round_obj.pending_ai_responses.add(mock_players[1])
+        round_obj.pending_ai_responses.add(mock_players[2])
+        
+        # Mock has_response to return True multiple times
+        responses = [
+            (mock_players[0], json.dumps({"SCORE": 80, "OUTCOME": "SUCCESS"})),
+            (mock_players[1], json.dumps({"SCORE": 90, "OUTCOME": "SUCCESS"})),
+            (mock_players[2], json.dumps({"SCORE": 70, "OUTCOME": "SUCCESS"}))
+        ]
+        
+        call_count = [0]
+        def has_response_side_effect():
+            result = call_count[0] < len(responses)
+            if not result:
+                return False
+            return True
+        
+        async def get_response_side_effect():
+            result = responses[call_count[0]]
+            call_count[0] += 1
+            return result
+        
+        mock_ai_instance.has_response.side_effect = has_response_side_effect
+        mock_ai_instance.get_response.side_effect = get_response_side_effect
+        
+        # Process all responses
+        await round_obj._process_available_ai_responses()
+        
+        # All three players should have AI responses
+        assert len(round_obj.ai_responses) == 3
+        assert mock_players[0] in round_obj.ai_responses
+        assert mock_players[1] in round_obj.ai_responses
+        assert mock_players[2] in round_obj.ai_responses
+        
+        # All should be removed from pending
+        assert len(round_obj.pending_ai_responses) == 0
+        
+        # Scores should be added
+        assert mock_players[0].score == 80
+        assert mock_players[1].score == 90
+        assert mock_players[2].score == 70
+    
+    @pytest.mark.asyncio
+    async def test_wait_for_ai_with_gradual_completion(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test _wait_for_ai_responses while loop with gradual pending completion - line 600-605"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            ai_instance=mock_ai_instance
+        )
+        
+        # Add pending responses
+        round_obj.pending_ai_responses.add(mock_players[0])
+        round_obj.pending_ai_responses.add(mock_players[1])
+        
+        # Mock gradual completion
+        responses = [
+            (mock_players[0], json.dumps({"SCORE": 85, "OUTCOME": "SUCCESS"})),
+            (mock_players[1], json.dumps({"SCORE": 75, "OUTCOME": "SUCCESS"}))
+        ]
+        
+        call_count = [0]
+        def has_response_side_effect():
+            # Return True when we have responses to give
+            return call_count[0] < len(responses)
+        
+        async def get_response_side_effect():
+            result = responses[call_count[0]]
+            call_count[0] += 1
+            return result
+        
+        mock_ai_instance.has_response.side_effect = has_response_side_effect
+        mock_ai_instance.get_response.side_effect = get_response_side_effect
+        
+        # Wait for AI responses - should loop and gradually process both
+        await round_obj._wait_for_ai_responses(timeout=5.0)
+        
+        # Both should be processed
+        assert len(round_obj.ai_responses) == 2
+        assert len(round_obj.pending_ai_responses) == 0
+        
+        # Scores should be added
+        assert mock_players[0].score == 85
+        assert mock_players[1].score == 75
+    
+    @pytest.mark.asyncio
+    async def test_wait_for_ai_completes_before_timeout(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+        """Test _wait_for_ai_responses exits when all pending are processed (not timeout)"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            ai_instance=mock_ai_instance
+        )
+        
+        # Single pending response
+        round_obj.pending_ai_responses.add(mock_players[0])
+        
+        # Mock quick response
+        mock_ai_instance.has_response.side_effect = [True, False]
+        mock_ai_instance.get_response.return_value = (
+            mock_players[0],
+            json.dumps({"SCORE": 95, "OUTCOME": "SUCCESS"})
+        )
+        
+        import time
+        start_time = time.time()
+        await round_obj._wait_for_ai_responses(timeout=30.0)  # Long timeout
+        elapsed = time.time() - start_time
+        
+        # Should complete much faster than timeout
+        assert elapsed < 5.0
+        assert len(round_obj.pending_ai_responses) == 0
+        assert mock_players[0].score == 95
+    
+    @pytest.mark.asyncio
+    async def test_process_available_ai_responses_without_ai_instance(self, mock_round_handler, mock_players, mock_sio):
+        """Test _process_available_ai_responses returns early when no AI instance - line 539-540"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            ai_instance=None  # No AI instance
+        )
+        
+        # Should return immediately without error
+        await round_obj._process_available_ai_responses()
+        
+        # Should have no AI responses
+        assert len(round_obj.ai_responses) == 0
+
+
+class TestMCQFormattingException:
+    """Test exception handling in MCQ formatting"""
+    
+    @pytest.mark.asyncio
+    async def test_mcq_format_exception_handling(self, mock_round_handler, mock_players, mock_sio):
+        """Test exception during MCQ formatting - line 481-483"""
+        round_obj = AsyncRound(
+            mock_round_handler, mock_players, sio=mock_sio,
+            question_payload={"type": "mcq", "data": {
+                "question": "Test?",
+                "options": ["A", "B"],
+                "answerIndex": 0
+            }}
+        )
+        
+        # Create a player with a problematic add_score method that raises exception
+        problem_player = Mock(spec=Player)
+        problem_player.ID = "problem-player"
+        problem_player.display_name = "ProblemPlayer"
+        problem_player.score = 0
+        
+        # Make add_score raise an exception
+        def bad_add_score(score_val):
+            raise Exception("Score addition failed")
+        problem_player.add_score = bad_add_score
+        
+        # Try to format response - should catch exception
+        display_text, grading = round_obj._format_mcq_response({"answer": 0}, problem_player)
+        
+        # Should return error response
+        assert "Error processing response" in grading["THE PLAYER'S MOVE"]
+        assert grading["SCORE"] == 0
+
+
+# Commented out as requested by user - line 325-326 appears to be unreachable code
+# due to logic contradiction in line 312: was_blank_auto_submit = first_entry and ...
+# which means was_blank_auto_submit can only be True when first_entry=True,
+# but line 324 is in the else branch where first_entry=False.
+#
+# class TestLateSubmissionFromBlankAutoSubmit:
+#     """Test late submission updating from blank auto-submit"""
+#     
+#     @pytest.mark.asyncio
+#     async def test_late_submission_from_blank_sends_to_ai(self, mock_round_handler, mock_players, mock_sio, mock_ai_instance):
+#         """Test late submission from blank auto-submit sends to AI - line 325-326 (UNREACHABLE CODE)"""
+#         pass
