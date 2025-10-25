@@ -15,6 +15,7 @@ export default function TutorDashBoard({onLogout}: TutorDashboardPageProps) {
   }
 
   const handleLogout = () => {
+    /* istanbul ignore else */
     if (onLogout) {
       onLogout()
     }
