@@ -558,8 +558,23 @@ class AsyncRound:
                             print(f"[AsyncRound] Added {ai_response_obj.score} to {player.display_name}'s total. New score: {player.score}")
                     except Exception as e:
                         print(f"[AsyncRound] Failed to parse AI response for {player.display_name}: {e}")
+                        fallback_response = {
+                            "SESSION LOG": "AI Processing Error",
+                            "THE PLAYER'S MOVE": f"Player submitted an answer but AI processing failed: {str(e)}",
+                            "AI NARRATOR": "The AI grading system encountered an error while processing this response. This may be due to content filters or technical issues.",
+                            "OUTCOME": "PROCESSING ERROR",
+                            "SCORE": 0,
+                            "MISSION DEBRIEFING": {
+                                "Overall Analysis": "AI grading failed due to technical issues. Manual review may be required.",
+                                "Rubric Breakdown": ["AI processing error - unable to evaluate response"]
+                            },
+                            "SURVIVAL TIP": "Technical difficulties can happen. The important thing is to keep learning!",
+                            "error": "Failed to parse AI response",
+                            "raw_response": response_json,
+                            "error_details": str(e)
+                        }
                         # Store raw response as fallback
-                        self.ai_responses[player] = response_json
+                        self.ai_responses[player] = json.dumps(fallback_response)
                     
                     # Mark as done
                     if player in self.pending_ai_responses:
