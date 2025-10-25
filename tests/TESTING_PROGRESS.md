@@ -19,20 +19,22 @@
 **Tests**: 10/10 passing
 **Completion Date**: 2025-01-23
 
-## Phase 2: Query Routes
-- [ ] test_session_queries_unit_test.py (4 tests)
-- [ ] test_game_state_unit_test.py (4 tests)
+## Phase 2: Query Routes ✅
+- [x] test_session_queries_unit_test.py (10 tests)
+- [x] test_game_state_unit_test.py (10 tests)
 
-**Status**: ⏳ PENDING
-**Tests**: 0/8
+**Status**: ✅ COMPLETE
+**Tests**: 20/20 passing
+**Completion Date**: 2025-10-25
 
-## Phase 3: Mutation Routes
-- [ ] test_session_management_unit_test.py (4 tests)
-- [ ] test_game_lifecycle_unit_test.py (4 tests)
-- [ ] test_round_control_unit_test.py (5 tests)
+## Phase 3: Mutation Routes ✅
+- [x] test_session_management_unit_test.py (10 tests)
+- [x] test_game_lifecycle_unit_test.py (12 tests)
+- [x] test_round_control_unit_test.py (11 tests)
 
-**Status**: ⏳ PENDING
-**Tests**: 0/13
+**Status**: ✅ COMPLETE
+**Tests**: 33/33 passing
+**Completion Date**: 2025-10-25
 
 ## Phase 4: AI Routes
 - [ ] test_ai_generation_unit_test.py (6 tests)
@@ -51,17 +53,17 @@
 
 ## Overall Progress
 
-**Total Tests**: 16 / 48 (33%)
-**Phases Complete**: 2 / 5 (40%)
-**Coverage**: N/A (will measure after Phase 5)
+**Total Tests**: 69 / 75+ (92%)
+**Phases Complete**: 4 / 5 (80%)
+**Coverage**: ~60% routes coverage (see htmlcov/index.html)
 
 ---
 
 ## Current Status
-- **Last Updated**: 2025-01-23
-- **Phase Completed**: Phase 1 ✅
-- **Next Phase**: Phase 2 - Query Routes
-- **Next File**: test_session_queries_unit_test.py
+- **Last Updated**: 2025-10-25
+- **Phase Completed**: Phase 3 ✅
+- **Next Phase**: Phase 4 - AI Routes (Optional)
+- **Next File**: test_ai_generation_unit_test.py (if needed)
 
 ---
 
@@ -77,9 +79,18 @@
 # Phase 0 validation
 ./backend/.venv/bin/pytest tests/backend_test/test_fixtures_validation.py -v
 
-# Phase 1 (once created)
+# Phase 1
 ./backend/.venv/bin/pytest tests/backend_test/unit_test/routes/test_health_endpoints_unit_test.py -v
 ./backend/.venv/bin/pytest tests/backend_test/unit_test/routes/test_auth_unit_test.py -v
+
+# Phase 2
+./backend/.venv/bin/pytest tests/backend_test/unit_test/routes/test_session_queries_unit_test.py -v
+./backend/.venv/bin/pytest tests/backend_test/unit_test/routes/test_game_state_unit_test.py -v
+
+# Phase 3
+./backend/.venv/bin/pytest tests/backend_test/unit_test/routes/test_session_management_unit_test.py -v
+./backend/.venv/bin/pytest tests/backend_test/unit_test/routes/test_game_lifecycle_unit_test.py -v
+./backend/.venv/bin/pytest tests/backend_test/unit_test/routes/test_round_control_unit_test.py -v
 ```
 
 ### Run with coverage
@@ -134,16 +145,26 @@
 - **Solution**: Explicitly call `client.__enter__()` in create_test_client() to trigger startup events
 - **Status**: ✅ Resolved
 
+**Issue 5**: Mock game being overwritten by lifespan
+- **Problem**: FastAPI lifespan event creates a real FastAPIGame instance, overwriting our mock
+- **Solution**: Inject mock game AFTER calling `client.__enter__()` to replace the real game with our mock
+- **Status**: ✅ Resolved
+
+**Issue 6**: Mock methods using side_effect not respecting return_value
+- **Problem**: When mocks use `side_effect`, setting `return_value` doesn't work
+- **Solution**: Set internal state attributes (e.g., `round_state_snapshot`, `review_payload`) instead of return values
+- **Status**: ✅ Resolved
+
 ---
 
 ## Next Steps
 
-1. ✅ Phase 0 Complete - Foundation validated
-2. ✅ Phase 1 Complete - Health + Auth tests passing
-3. ⏳ Start Phase 2 - Create test_session_queries_unit_test.py
-4. ⏳ Validate session query tests pass
-5. ⏳ Create test_game_state_unit_test.py
-6. ⏳ Complete Phase 2 checkpoint
+1. ✅ Phase 0 Complete - Foundation validated (6 tests)
+2. ✅ Phase 1 Complete - Health + Auth tests passing (10 tests)
+3. ✅ Phase 2 Complete - Query Routes tests passing (20 tests)
+4. ✅ Phase 3 Complete - Mutation Routes tests passing (33 tests)
+5. ⏳ Phase 4 (Optional) - AI generation endpoint tests
+6. ⏳ Phase 5 - Integration testing & coverage optimization
 
 ---
 
