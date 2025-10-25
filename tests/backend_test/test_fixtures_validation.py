@@ -5,6 +5,7 @@ This test ensures all fixtures can be imported and instantiated.
 Run with: pytest tests/backend_test/test_fixtures_validation.py -v
 """
 import pytest
+import json
 
 
 def test_mock_game_imports():
@@ -106,6 +107,7 @@ async def test_mock_ai_basic_functionality():
     response_player, response_json = await ai.get_response()
     assert response_player == player
     assert isinstance(response_json, str)
+    assert json.loads(response_json) == ai.default_response
 
     # Queue should be empty now
     assert ai.has_response() is False
