@@ -76,6 +76,7 @@ class MockGame:
         # Mock player list
         self.player_list = Mock()
         self.player_list.players = []
+        self.player_list.list_names = AsyncMock(return_value=[])
 
         # Spy on method calls using Mock
         self.create_game_session = Mock(side_effect=self._create_game_session)
