@@ -30,6 +30,22 @@ const jsonResponse = (body: JsonResponseBody, ok = true) =>
     json: () => Promise.resolve(body),
   } as Response);
 
+let consoleErrorSpy: jest.SpyInstance;
+let consoleLogSpy: jest.SpyInstance;
+let consoleWarnSpy: jest.SpyInstance;
+
+beforeAll(() => {
+  consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+  consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterAll(() => {
+  consoleErrorSpy.mockRestore();
+  consoleLogSpy.mockRestore();
+  consoleWarnSpy.mockRestore();
+});
+
 describe('StudentEnterNamePage', () => {
   let fetchMock: jest.Mock;
 

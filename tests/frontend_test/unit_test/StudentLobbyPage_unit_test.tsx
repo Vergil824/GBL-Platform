@@ -1,5 +1,5 @@
 import StudentLobbyPage from '@/components/StudentLobbyPage';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, act } from '@testing-library/react';
 
 const mockNavigate = jest.fn();
 const mockUseParams = jest.fn();
@@ -29,6 +29,30 @@ const jsonResponse = (body: JsonResponseBody, ok = true) =>
     ok,
     json: () => Promise.resolve(body),
   } as Response);
+
+let consoleErrorSpy: jest.SpyInstance;
+let consoleWarnSpy: jest.SpyInstance;
+let consoleLogSpy: jest.SpyInstance;
+
+beforeAll(() => {
+  consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+afterAll(() => {
+  consoleErrorSpy.mockRestore();
+  consoleWarnSpy.mockRestore();
+  consoleLogSpy.mockRestore();
+});
+
+const getMessageHandler = () => {
+  const handler = mockSocket.on.mock.calls.find(([event]: any) => event === 'message')?.[1];
+  if (!handler) {
+    throw new Error('socket message handler not registered');
+  }
+  return handler as (payload: any) => void;
+};
 
 describe('StudentLobbyPage', () => {
   let fetchMock: jest.Mock;
@@ -178,13 +202,14 @@ describe('StudentLobbyPage', () => {
     });
 
     // Simulate socket event
-    const socketHandler = mockSocket.on.mock.calls.find(([event]: any) => event === 'message')?.[1];
-    expect(socketHandler).toBeDefined();
+    const socketHandler = getMessageHandler();
 
     // Send LOBBY_UPDATE event
-    socketHandler({
-      type: 'LOBBY_UPDATE',
-      body: JSON.stringify({ players: ['Alice', 'Bob', 'Charlie'] })
+    await act(async () => {
+      socketHandler!({
+        type: 'LOBBY_UPDATE',
+        body: JSON.stringify({ players: ['Alice', 'Bob', 'Charlie'] }),
+      });
     });
 
     await waitFor(() => {
@@ -205,12 +230,14 @@ describe('StudentLobbyPage', () => {
       expect(screen.getByText('Connected Students (1)')).toBeInTheDocument();
     });
 
-    const socketHandler = mockSocket.on.mock.calls.find(([event]: any) => event === 'message')?.[1];
+    const socketHandler = getMessageHandler();
     
     // Send LOBBY_UPDATE with already parsed body
-    socketHandler({
-      type: 'LOBBY_UPDATE',
-      body: { players: ['Alice', 'Dave'] }
+    await act(async () => {
+      socketHandler!({
+        type: 'LOBBY_UPDATE',
+        body: { players: ['Alice', 'Dave'] },
+      });
     });
 
     await waitFor(() => {
@@ -225,12 +252,14 @@ describe('StudentLobbyPage', () => {
 
     render(<StudentLobbyPage />);
 
-    const socketHandler = mockSocket.on.mock.calls.find(([event]: any) => event === 'message')?.[1];
+    const socketHandler = getMessageHandler();
     
     // Send malformed LOBBY_UPDATE
-    socketHandler({
-      type: 'LOBBY_UPDATE',
-      body: 'invalid json'
+    await act(async () => {
+      socketHandler!({
+        type: 'LOBBY_UPDATE',
+        body: 'invalid json',
+      });
     });
 
     // Should maintain original state
@@ -245,7 +274,7 @@ describe('StudentLobbyPage', () => {
 
     render(<StudentLobbyPage />);
 
-    const socketHandler = mockSocket.on.mock.calls.find(([event]: any) => event === 'message')?.[1];
+    const socketHandler = getMessageHandler();
     
     const questionData = {
       qn: { id: 1, text: 'What is 2+2?', type: 'mcq' },
@@ -255,9 +284,11 @@ describe('StudentLobbyPage', () => {
     };
 
     // Send PM_QN event
-    socketHandler({
-      type: 'PM_QN',
-      body: JSON.stringify(questionData)
+    await act(async () => {
+      socketHandler!({
+        type: 'PM_QN',
+        body: JSON.stringify(questionData),
+      });
     });
 
     await waitFor(() => {
@@ -280,12 +311,14 @@ describe('StudentLobbyPage', () => {
 
     render(<StudentLobbyPage />);
 
-    const socketHandler = mockSocket.on.mock.calls.find(([event]: any) => event === 'message')?.[1];
+    const socketHandler = getMessageHandler();
     
     // Send PM_QN with invalid JSON
-    socketHandler({
-      type: 'PM_QN',
-      body: 'invalid json'
+    await act(async () => {
+      socketHandler!({
+        type: 'PM_QN',
+        body: 'invalid json',
+      });
     });
 
     await waitFor(() => {
@@ -308,7 +341,7 @@ describe('StudentLobbyPage', () => {
 
     render(<StudentLobbyPage />);
 
-    const socketHandler = mockSocket.on.mock.calls.find(([event]: any) => event === 'message')?.[1];
+    const socketHandler = getMessageHandler();
     
     const questionData = {
       qn: { id: 2, text: 'What is the capital of France?', type: 'mcq' },
@@ -318,9 +351,11 @@ describe('StudentLobbyPage', () => {
     };
 
     // Send PM_QN with already parsed body
-    socketHandler({
-      type: 'PM_QN',
-      body: questionData
+    await act(async () => {
+      socketHandler!({
+        type: 'PM_QN',
+        body: questionData,
+      });
     });
 
     await waitFor(() => {
@@ -343,18 +378,20 @@ describe('StudentLobbyPage', () => {
 
     render(<StudentLobbyPage />);
 
-    const socketHandler = mockSocket.on.mock.calls.find(([event]: any) => event === 'message')?.[1];
+    const socketHandler = getMessageHandler();
     
     // Send first PM_QN event
-    socketHandler({
-      type: 'PM_QN',
-      body: JSON.stringify({ qn: { id: 1 } })
-    });
+    await act(async () => {
+      socketHandler!({
+        type: 'PM_QN',
+        body: JSON.stringify({ qn: { id: 1 } }),
+      });
 
-    // Send second PM_QN event immediately
-    socketHandler({
-      type: 'PM_QN',
-      body: JSON.stringify({ qn: { id: 2 } })
+      // Send second PM_QN event immediately
+      socketHandler!({
+        type: 'PM_QN',
+        body: JSON.stringify({ qn: { id: 2 } }),
+      });
     });
 
     await waitFor(() => {

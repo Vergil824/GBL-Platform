@@ -1,6 +1,7 @@
+import fs from 'fs';
+import path from 'path';
 import { render, screen, waitFor, within, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import CreateGamePage from '@/components/CreateGamePage';
 
 const mockNavigate = jest.fn();
 
@@ -13,9 +14,56 @@ jest.mock('react-router-dom', () => {
 });
 
 // Lightweight mock to avoid rendering spinner implementation
-jest.mock('ldrs/react', () => ({
-  Squircle: () => null,
-}));
+jest.mock(
+  'ldrs/react',
+  () => ({
+    Squircle: () => null,
+  }),
+  { virtual: true },
+);
+
+jest.mock('ldrs/react/Squircle.css', () => ({}), { virtual: true });
+jest.mock('identity-obj-proxy', () => ({}), { virtual: true });
+
+const Module = require('module');
+const extraNodeModules = path.resolve(__dirname, '..', 'node_modules');
+if (!Module.globalPaths.includes(extraNodeModules)) {
+  Module.globalPaths.push(extraNodeModules);
+}
+
+const identityProxyDir = path.resolve(__dirname, '../../../frontend/node_modules/identity-obj-proxy');
+let createdIdentityProxy = false;
+
+const ensureIdentityProxyModule = () => {
+  if (fs.existsSync(identityProxyDir)) {
+    return;
+  }
+  fs.mkdirSync(identityProxyDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(identityProxyDir, 'index.js'),
+    `const proxy = new Proxy(function () {}, {
+  apply: () => '',
+  get: (_, prop) => (prop === 'default' ? proxy : prop),
+});
+module.exports = proxy;
+`,
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(identityProxyDir, 'package.json'),
+    JSON.stringify({ name: 'identity-obj-proxy', version: '0.0.0' }),
+    'utf8',
+  );
+  createdIdentityProxy = true;
+};
+
+afterAll(() => {
+  if (createdIdentityProxy) {
+    fs.rmSync(identityProxyDir, { recursive: true, force: true });
+  }
+});
+
+let CreateGamePage: typeof import('@/components/CreateGamePage').default;
 
 type JsonResponseBody = Record<string, unknown> | string[] | string | null;
 
@@ -26,6 +74,11 @@ const jsonResponse = (body: JsonResponseBody, ok = true) =>
   } as Response);
 
 describe('CreateGamePage', () => {
+  beforeAll(() => {
+    ensureIdentityProxyModule();
+    CreateGamePage = require('@/components/CreateGamePage').default as typeof import('@/components/CreateGamePage').default;
+  });
+
   let fetchMock: jest.Mock;
 
   beforeEach(() => {
