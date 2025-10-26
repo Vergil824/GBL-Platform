@@ -32,6 +32,13 @@ export default function TutorReviewPage() {
   const [loading, setLoading] = useState(true)
   const [advancing, setAdvancing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [questionIndex, setQuestionIndex] = useState<number | null>(null)
+  
+  // Score override state
+  const [isOverrideMode, setIsOverrideMode] = useState(false)
+  const [overrideScore, setOverrideScore] = useState('')
+  const [overrideReason, setOverrideReason] = useState('')
+  const [isSubmittingOverride, setIsSubmittingOverride] = useState(false)
 
   // Fetch responses from backend
   useEffect(() => {
@@ -58,7 +65,27 @@ export default function TutorReviewPage() {
       }
     }
 
+    async function fetchQuestionIndex() {
+      try {
+        const res = await fetch('/api/tutor/game/state', {
+          credentials: 'include',
+        })
+        
+        if (res.ok) {
+          const data = await res.json()
+          // Try to get question index from the game state
+          const qIndex = data?.questionMeta?.index
+          if (typeof qIndex === 'number') {
+            setQuestionIndex(qIndex)
+          }
+        }
+      } catch (err) {
+        console.warn('[TutorReview] Failed to fetch question index:', err)
+      }
+    }
+
     loadResponses()
+    fetchQuestionIndex()
   }, [])
 
   // Poll game state to ensure we're still in RESULTS phase
@@ -232,13 +259,129 @@ export default function TutorReviewPage() {
   const handlePrevious = () => {
     if (!isFirst) {
       setCurrentIndex(currentIndex - 1)
+      // Reset override mode when switching students
+      setIsOverrideMode(false)
+      setOverrideScore('')
+      setOverrideReason('')
     }
   }
 
   const handleNext = () => {
     if (!isLast) {
       setCurrentIndex(currentIndex + 1)
+      // Reset override mode when switching students
+      setIsOverrideMode(false)
+      setOverrideScore('')
+      setOverrideReason('')
     }
+  }
+
+  const formatStudentAnswer = (body: string) => {
+    if (!body) return '(No response provided)'
+    
+    // If it looks like JSON, try to parse and format it better
+    if (body.startsWith('{') || body.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(body)
+        if (typeof parsed === 'object' && parsed.answer !== undefined) {
+          return parsed.answer || '(Empty answer)'
+        }
+        return JSON.stringify(parsed, null, 2)
+      } catch {
+        // If parsing fails, return as-is
+        return body
+      }
+    }
+    
+    // If it's just a number (likely MCQ index), format it better
+    if (/^\d+$/.test(body.trim())) {
+      return `Selected option ${parseInt(body) + 1}`
+    }
+    
+    return body
+  }
+
+  const handleScoreOverride = async () => {
+    if (!currentResponse || isSubmittingOverride) return
+    
+    const score = parseInt(overrideScore)
+    if (isNaN(score) || score < 0 || score > 100) {
+      alert('Please enter a valid score between 0 and 100')
+      return
+    }
+
+    if (!overrideReason.trim()) {
+      alert('Please provide a reason for the score override')
+      return
+    }
+
+    setIsSubmittingOverride(true)
+
+    try {
+      const response = await fetch('/api/tutor/score/override', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          studentName: currentResponse.name,
+          newScore: score,
+          reason: overrideReason.trim(),
+          questionIndex: questionIndex // Use the actual question index from game state
+        })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData?.detail || 'Failed to override score')
+      }
+
+      // Update the local response data
+      const updatedResponses = [...responses]
+      if (updatedResponses[currentIndex]) {
+        // Update the AI grading with override information
+        const originalScore = updatedResponses[currentIndex].ai_grading?.SCORE || 0
+        updatedResponses[currentIndex].ai_grading = {
+          ...updatedResponses[currentIndex].ai_grading,
+          'SESSION LOG': `Manual Override (was ${originalScore})`,
+          'THE PLAYER\'S MOVE': updatedResponses[currentIndex].ai_grading?.['THE PLAYER\'S MOVE'] || 'Student response reviewed manually',
+          'AI NARRATOR': `The tutor has manually reviewed this response and assigned a score of ${score}/100. Reason: ${overrideReason}`,
+          'OUTCOME': score >= 70 ? 'MANUAL OVERRIDE - GOOD' : score >= 50 ? 'MANUAL OVERRIDE - FAIR' : 'MANUAL OVERRIDE - NEEDS IMPROVEMENT',
+          'SCORE': score,
+          'MISSION DEBRIEFING': {
+            'Overall Analysis': `This response was manually graded by the tutor. Original score: ${originalScore}/100. New score: ${score}/100.`,
+            'Rubric Breakdown': [`Manual Override (${score}/100 pts): ${overrideReason}`]
+          },
+          'SURVIVAL TIP': 'Your tutor has provided personalized feedback for this response.'
+        } as AIGrading
+      }
+      setResponses(updatedResponses)
+
+      // Reset override state
+      setIsOverrideMode(false)
+      setOverrideScore('')
+      setOverrideReason('')
+      
+      alert('Score override applied successfully!')
+    } catch (err: any) {
+      console.error('[TutorReview] Score override error:', err)
+      alert(err.message || 'Failed to override score')
+    } finally {
+      setIsSubmittingOverride(false)
+    }
+  }
+
+  const cancelScoreOverride = () => {
+    setIsOverrideMode(false)
+    setOverrideScore('')
+    setOverrideReason('')
+  }
+
+  const startScoreOverride = () => {
+    const currentScore = currentResponse?.ai_grading?.SCORE || 0
+    setOverrideScore(currentScore.toString())
+    setIsOverrideMode(true)
   }
 
   return (
@@ -249,8 +392,15 @@ export default function TutorReviewPage() {
           <h1 className="text-3xl font-bold text-white uppercase tracking-wide">
             📊 Student Responses
           </h1>
-          <div className="bg-white border-2 border-black px-4 py-2 rounded-lg font-bold shadow-[4px_4px_0px_#000]">
-            {responses.length > 0 ? `${currentIndex + 1} / ${responses.length}` : '0 / 0'}
+          <div className="flex gap-2">
+            <div className="bg-white border-2 border-black px-4 py-2 rounded-lg font-bold shadow-[4px_4px_0px_#000]">
+              {responses.length > 0 ? `${currentIndex + 1} / ${responses.length}` : '0 / 0'}
+            </div>
+            {questionIndex !== null && (
+              <div className="bg-blue-100 border-2 border-black px-3 py-2 rounded-lg font-bold text-sm shadow-[4px_4px_0px_#000]">
+                Q{questionIndex + 1}
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -281,7 +431,7 @@ export default function TutorReviewPage() {
                 </h3>
                 <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-4 min-h-[300px]">
                   <p className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed">
-                    {currentResponse.body || '(No response provided)'}
+                    {formatStudentAnswer(currentResponse.body)}
                   </p>
                 </div>
               </div>
@@ -290,13 +440,25 @@ export default function TutorReviewPage() {
               {currentResponse.ai_grading ? (
                 <div className="bg-gradient-to-br from-purple-50 to-pink-50 border-4 border-black rounded-lg p-6 shadow-[8px_8px_0px_#000] space-y-4">
                   <h3 className="text-xl font-bold text-purple-600 mb-4 uppercase tracking-wide border-b-2 border-purple-200 pb-2">
-                    🤖 AI Grading Result
+                    {currentResponse.ai_grading['SESSION LOG']?.includes('Multiple Choice') ? '🎯 MCQ Grading Result' : '🤖 AI Grading Result'}
                   </h3>
 
                   {/* 4. OUTCOME */}
-                  <div className="bg-gradient-to-r from-red-100 to-orange-100 border-3 border-red-400 rounded-lg p-4 shadow-[4px_4px_0px_rgba(239,68,68,0.4)]">
-                    <h4 className="text-sm font-bold text-red-700 uppercase tracking-wider mb-2">⚡ Outcome</h4>
-                    <p className="text-2xl font-black text-red-900 uppercase tracking-wide">
+                  <div className={`border-3 rounded-lg p-4 shadow-[4px_4px_0px_rgba(239,68,68,0.4)] ${
+                    currentResponse.ai_grading['OUTCOME']?.includes('CORRECT') 
+                      ? 'bg-gradient-to-r from-green-100 to-emerald-100 border-green-400' 
+                      : 'bg-gradient-to-r from-red-100 to-orange-100 border-red-400'
+                  }`}>
+                    <h4 className={`text-sm font-bold uppercase tracking-wider mb-2 ${
+                      currentResponse.ai_grading['OUTCOME']?.includes('CORRECT') 
+                        ? 'text-green-700' 
+                        : 'text-red-700'
+                    }`}>⚡ Outcome</h4>
+                    <p className={`text-2xl font-black uppercase tracking-wide ${
+                      currentResponse.ai_grading['OUTCOME']?.includes('CORRECT') 
+                        ? 'text-green-900' 
+                        : 'text-red-900'
+                    }`}>
                       {currentResponse.ai_grading['OUTCOME']}
                     </p>
                   </div>
@@ -308,7 +470,79 @@ export default function TutorReviewPage() {
                       {currentResponse.ai_grading['SCORE']}
                     </p>
                     <p className="text-sm text-green-700 mt-1">/ 100</p>
+                    
+                    {/* Score Override Button */}
+                    {!isOverrideMode && (
+                      <button
+                        onClick={startScoreOverride}
+                        className="mt-4 px-4 py-2 bg-orange-500 text-white font-bold text-sm rounded-lg border-2 border-black
+                        shadow-[3px_3px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1
+                        active:translate-y-1 active:translate-x-1 active:shadow-none transition-all"
+                      >
+                        Override Score
+                      </button>
+                    )}
                   </div>
+
+                  {/* Score Override Panel */}
+                  {isOverrideMode && (
+                    <div className="bg-gradient-to-br from-orange-50 to-yellow-50 border-4 border-orange-400 rounded-lg p-6 shadow-[6px_6px_0px_rgba(251,146,60,0.4)]">
+                      <h4 className="text-lg font-bold text-orange-700 uppercase tracking-wider mb-4">✏️ Manual Score Override</h4>
+                      
+                      <div className="space-y-4">
+                        {/* Score Input */}
+                        <div>
+                          <label className="block text-sm font-bold text-orange-700 mb-2">New Score (0-100):</label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={overrideScore}
+                            onChange={(e) => setOverrideScore(e.target.value)}
+                            className="w-full px-3 py-2 border-2 border-orange-300 rounded-lg focus:border-orange-500 focus:outline-none"
+                            placeholder="Enter score (0-100)"
+                          />
+                        </div>
+
+                        {/* Reason Input */}
+                        <div>
+                          <label className="block text-sm font-bold text-orange-700 mb-2">Reason for Override:</label>
+                          <textarea
+                            value={overrideReason}
+                            onChange={(e) => setOverrideReason(e.target.value)}
+                            className="w-full px-3 py-2 border-2 border-orange-300 rounded-lg focus:border-orange-500 focus:outline-none resize-none"
+                            rows={3}
+                            placeholder="Explain why you're overriding the score..."
+                          />
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex gap-3 pt-2">
+                          <button
+                            onClick={handleScoreOverride}
+                            disabled={isSubmittingOverride}
+                            className="flex-1 px-4 py-2 bg-green-500 text-white font-bold rounded-lg border-2 border-black
+                            shadow-[3px_3px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1
+                            active:translate-y-1 active:translate-x-1 active:shadow-none transition-all
+                            disabled:bg-gray-400 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none"
+                          >
+                            {isSubmittingOverride ? 'Applying...' : 'Apply Override'}
+                          </button>
+                          
+                          <button
+                            onClick={cancelScoreOverride}
+                            disabled={isSubmittingOverride}
+                            className="flex-1 px-4 py-2 bg-gray-500 text-white font-bold rounded-lg border-2 border-black
+                            shadow-[3px_3px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1
+                            active:translate-y-1 active:translate-x-1 active:shadow-none transition-all
+                            disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* 1. SESSION LOG */}
                   <div className="bg-white border-3 border-purple-300 rounded-lg p-4 shadow-[4px_4px_0px_rgba(147,51,234,0.3)]">
@@ -368,11 +602,85 @@ export default function TutorReviewPage() {
                   </div>
                 </div>
               ) : (
-                <div className="bg-white border-4 border-black rounded-lg p-6 shadow-[8px_8px_0px_#000] flex items-center justify-center">
-                  <div className="text-center text-gray-500">
-                    <p className="text-xl font-bold mb-2">No AI Grading Available</p>
-                    <p className="text-sm">This question was not graded by AI.</p>
-                  </div>
+                <div className="bg-white border-4 border-black rounded-lg p-6 shadow-[8px_8px_0px_#000]">
+                  {!isOverrideMode ? (
+                    <div className="text-center text-gray-500">
+                      <p className="text-xl font-bold mb-2">No Grading Available</p>
+                      <p className="text-sm mb-4">
+                        {formatStudentAnswer(currentResponse.body).includes('Selected option') 
+                          ? 'MCQ grading is being processed...' 
+                          : 'This question was not graded.'}
+                      </p>
+                      
+                      {/* Manual Grading Button */}
+                      <button
+                        onClick={startScoreOverride}
+                        className="px-6 py-3 bg-blue-500 text-white font-bold rounded-lg border-2 border-black
+                        shadow-[4px_4px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1
+                        active:translate-y-1 active:translate-x-1 active:shadow-none transition-all"
+                      >
+                        ✏️ Grade Manually
+                      </button>
+                    </div>
+                  ) : (
+                    /* Score Override Panel for No Grading */
+                    <div className="bg-gradient-to-br from-blue-50 to-indigo-50">
+                      <h4 className="text-lg font-bold text-blue-700 uppercase tracking-wider mb-4">✏️ Manual Grading</h4>
+                      
+                      <div className="space-y-4">
+                        {/* Score Input */}
+                        <div>
+                          <label className="block text-sm font-bold text-blue-700 mb-2">Score (0-100):</label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={overrideScore}
+                            onChange={(e) => setOverrideScore(e.target.value)}
+                            className="w-full px-3 py-2 border-2 border-blue-300 rounded-lg focus:border-blue-500 focus:outline-none"
+                            placeholder="Enter score (0-100)"
+                          />
+                        </div>
+
+                        {/* Reason Input */}
+                        <div>
+                          <label className="block text-sm font-bold text-blue-700 mb-2">Grading Comments:</label>
+                          <textarea
+                            value={overrideReason}
+                            onChange={(e) => setOverrideReason(e.target.value)}
+                            className="w-full px-3 py-2 border-2 border-blue-300 rounded-lg focus:border-blue-500 focus:outline-none resize-none"
+                            rows={3}
+                            placeholder="Provide feedback and justification for the score..."
+                          />
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex gap-3 pt-2">
+                          <button
+                            onClick={handleScoreOverride}
+                            disabled={isSubmittingOverride}
+                            className="flex-1 px-4 py-2 bg-green-500 text-white font-bold rounded-lg border-2 border-black
+                            shadow-[3px_3px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1
+                            active:translate-y-1 active:translate-x-1 active:shadow-none transition-all
+                            disabled:bg-gray-400 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none"
+                          >
+                            {isSubmittingOverride ? 'Applying...' : '✅ Apply Grade'}
+                          </button>
+                          
+                          <button
+                            onClick={cancelScoreOverride}
+                            disabled={isSubmittingOverride}
+                            className="flex-1 px-4 py-2 bg-gray-500 text-white font-bold rounded-lg border-2 border-black
+                            shadow-[3px_3px_0px_#000] hover:shadow-none hover:translate-y-1 hover:translate-x-1
+                            active:translate-y-1 active:translate-x-1 active:shadow-none transition-all
+                            disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none"
+                          >
+                            ❌ Cancel
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

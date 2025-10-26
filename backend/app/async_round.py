@@ -178,10 +178,11 @@ class AsyncRound:
     async def _auto_submit_missing_players(self):
         """
             Auto-submit blank answers for students who didn't answer.
+            Mark these as auto-submitted so they can be updated later.
         """
         for player in self.existing_players:
             if player not in self.player_responses:
-                # Submit a blank answer
+                # Submit a blank answer and mark it as auto-submitted
                 self.player_responses[player] = ""
                 self.response_order.append(player)
                 print(f"[AsyncRound] Auto-submitted blank for {player.display_name}")
@@ -192,15 +193,24 @@ class AsyncRound:
     async def phase_waiting_for_tutor(self):
         """
             Wait for tutor to click "Show Results"
+            Continue processing any late AI responses during this phase
         """
         self.round_state = "WAITING_FOR_TUTOR"
         self._notify_state()
 
         print(f"[AsyncRound] WAITING_FOR_TUTOR phase - paused")
 
-        # Wait indefinitely until tutor signals
+        # Wait indefinitely until tutor signals, but continue processing AI responses
         while self._waiting_for_tutor_results and self._active:
+            # Check for any pending AI responses during waiting
+            if self.ai_instance and self.pending_ai_responses:
+                await self._process_available_ai_responses()
             await asyncio.sleep(0.5)
+
+        # Final check for any remaining AI responses before moving to results
+        if self.ai_instance and self.pending_ai_responses:
+            print(f"[AsyncRound] Final AI response check before results...")
+            await self._wait_for_ai_responses(timeout=10.0)  # Short timeout
 
         print(f"[AsyncRound] Tutor clicked 'Show Results' - advancing to RESULTS")
     
@@ -219,19 +229,21 @@ class AsyncRound:
             if response is None:
                 continue
 
-            body_text = response
-            if isinstance(response, dict):
-                body_text = response.get("answer") or response.get("body") or json.dumps(response)
+            # Format response based on question type
+            body_text, mcq_grading = self._format_response_for_display(response, player)
             
             result_entry = {
                 "name": player.display_name,
                 "body": body_text
             }
 
-            # Include AI grading if available
+            # Include AI grading if available (for plain questions)
             if player in self.ai_responses:
                 ai_resp = self.ai_responses[player]
                 result_entry["ai_grading"] = ai_resp.to_dict()
+            # Include MCQ grading if available (for MCQ questions)
+            elif mcq_grading:
+                result_entry["ai_grading"] = mcq_grading
             
             results.append(result_entry)
 
@@ -285,8 +297,8 @@ class AsyncRound:
     async def on_msg(self, sender: Player, content: WebsocketPayload):
         """Handle player message (submission)"""
         if content.type == "PM_SUBM":
-            # Only accept submissions during the ANSWERING phase
-            if self.round_state != "ANSWERING":
+            # Accept submissions during ANSWERING and WAITING_FOR_TUTOR phases
+            if self.round_state not in ["ANSWERING", "WAITING_FOR_TUTOR"]:
                 print(f"[AsyncRound] Ignoring submission from {sender.display_name} (wrong phase: {self.round_state})")
                 return
             
@@ -296,29 +308,59 @@ class AsyncRound:
                 parsed = content.body
             
             # Record submission (idempotent)
+            prev_response = self.player_responses.get(sender)
             first_entry = sender not in self.player_responses
+            # Detect only the auto-submitted blank case (not first entry, and previous was blank)
+            was_blank_auto_submit = (not first_entry and prev_response == "")
             self.player_responses[sender] = parsed
 
+            # Determine if we should send to AI for grading
+            should_send_to_ai = False
+            
             if first_entry:
                 self.response_order.append(sender)
                 print(f"[AsyncRound] {sender.display_name} submitted ({len(self.player_responses)}/{len(self.existing_players)})")
-                
-                # Send to AI for grading only for 'plain' questions
-                if self.ai_instance and (self.question_payload.get("type") == "plain"):
-                    free_response_payload = self.question_payload.get("data")
-                    answer_dict = json.loads(content.body)
-                    grading_payload = {
-                        "title": free_response_payload.get("title"),
-                        "scenario": free_response_payload.get("scenario"),
-                        "questionText": free_response_payload.get("questionText"),
-                        "answer": answer_dict.get("answer"),
-                        "marking_criteria": free_response_payload.get("marking_criteria")
-                    }
-                    json_string = json.dumps(grading_payload)
-                    print(f"[Asyncround] Grading string: {json_string}")
-                    await self._send_to_ai(sender, json_string)
+                should_send_to_ai = True
             else:
-                print(f"[AsyncRound] {sender.display_name} re-submitted (updating answer)") # not allowed technically
+                # Re-submission case - send to AI if it's a meaningful update from blank
+                if was_blank_auto_submit and parsed and str(parsed).strip():
+                    print(f"[AsyncRound] {sender.display_name} updated from blank auto-submit - sending to AI")
+                    should_send_to_ai = True
+                else:
+                    print(f"[AsyncRound] {sender.display_name} re-submitted (updating answer)")
+            
+            # Send to AI for grading only for 'plain' questions
+            # MCQ questions are handled automatically in phase_results
+            if should_send_to_ai and self.ai_instance and (self.question_payload.get("type") == "plain"):
+                try:
+                    free_response_payload = self.question_payload.get("data")
+                    answer_dict = json.loads(content.body) if isinstance(content.body, str) else content.body
+                    
+                    # Handle case where answer might be directly in the content
+                    answer_text = ""
+                    if isinstance(answer_dict, dict):
+                        answer_text = answer_dict.get("answer", "")
+                    else:
+                        answer_text = str(answer_dict)
+                    
+                    # Only send non-empty answers to AI
+                    if answer_text and answer_text.strip():
+                        grading_payload = {
+                            "title": free_response_payload.get("title"),
+                            "scenario": free_response_payload.get("scenario"),
+                            "questionText": free_response_payload.get("questionText"),
+                            "answer": answer_text,
+                            "marking_criteria": free_response_payload.get("marking_criteria")
+                        }
+                        json_string = json.dumps(grading_payload)
+                        print(f"[AsyncRound] Grading string: {json_string}")
+                        await self._send_to_ai(sender, json_string)
+                    else:
+                        print(f"[AsyncRound] Skipping AI grading for {sender.display_name} - empty answer")
+                except Exception as e:
+                    print(f"[AsyncRound] Error preparing AI grading for {sender.display_name}: {e}")
+            elif should_send_to_ai and (self.question_payload.get("type") == "mcq"):
+                print(f"[AsyncRound] MCQ submission from {sender.display_name} - scoring will be handled in results phase")
             
             self._notify_state()
         
@@ -370,6 +412,107 @@ class AsyncRound:
         encoded = msg.encode()
         await self.sio.emit('message', encoded, room=player.ID)
     
+    def _format_response_for_display(self, response, player):
+        """
+        Format player response for display in results.
+        Returns (formatted_text, mcq_grading_dict_or_none)
+        """
+        question_type = self.question_payload.get("type", "plain")
+        
+        if question_type == "mcq":
+            return self._format_mcq_response(response, player)
+        else:
+            # Plain question - return as-is
+            body_text = response
+            if isinstance(response, dict):
+                body_text = response.get("answer") or response.get("body") or json.dumps(response)
+            return str(body_text), None
+    
+    def _format_mcq_response(self, response, player):
+        """
+        Format MCQ response and generate scoring.
+        Returns (formatted_answer_text, grading_dict)
+        """
+        try:
+            # Extract the selected option index
+            selected_index = None
+            if isinstance(response, dict):
+                selected_index = response.get("answer")
+            else:
+                selected_index = response
+            
+            # Convert to int if it's a string
+            if isinstance(selected_index, str) and selected_index.isdigit():
+                selected_index = int(selected_index)
+            
+            # Get question data
+            question_data = self.question_payload.get("data", {})
+            options = question_data.get("options", [])
+            correct_answer_index = question_data.get("answerIndex", 0)
+            question_text = question_data.get("question", "")
+            
+            # Validate selected index
+            if not isinstance(selected_index, int) or selected_index < 0 or selected_index >= len(options):
+                return "Invalid selection", self._create_mcq_grading(
+                    question_text, "Invalid", "", False, 0
+                )
+            
+            # Get the selected answer text
+            selected_answer_text = options[selected_index]
+            correct_answer_text = options[correct_answer_index] if correct_answer_index < len(options) else ""
+            
+            # Check if answer is correct
+            is_correct = selected_index == correct_answer_index
+            score = 100 if is_correct else 0
+            
+            # Add score to player
+            if is_correct:
+                player.add_score(score)
+                print(f"[AsyncRound] MCQ: Added {score} to {player.display_name}'s total. New score: {player.score}")
+            
+            # Format display text
+            display_text = f"{selected_answer_text} {'✓' if is_correct else '✗'}"
+            
+            # Create grading response
+            grading = self._create_mcq_grading(
+                question_text, selected_answer_text, correct_answer_text, is_correct, score
+            )
+            
+            return display_text, grading
+            
+        except Exception as e:
+            print(f"[AsyncRound] Error formatting MCQ response for {player.display_name}: {e}")
+            return str(response), self._create_mcq_grading("", "Error processing response", "", False, 0)
+    
+    def _create_mcq_grading(self, question, selected_answer, correct_answer, is_correct, score):
+        """Create a grading response for MCQ questions in the same format as AI responses"""
+        outcome = "CORRECT ANSWER" if is_correct else "INCORRECT ANSWER"
+        session_log = "Multiple Choice Challenge"
+        
+        if is_correct:
+            players_move = f"The player selected the correct answer: '{selected_answer}'"
+            narrator = f"With confidence and precision, the player identified the correct solution. Their understanding of the concept is clearly demonstrated through this accurate selection."
+            survival_tip = "Great job! Your understanding of the concept is solid. Keep building on this foundation."
+        else:
+            players_move = f"The player selected '{selected_answer}', but the correct answer was '{correct_answer}'"
+            narrator = f"The player's choice led them down an incorrect path. While the selected option might seem plausible, the correct answer demonstrates a deeper understanding of the underlying principles."
+            survival_tip = "Review the correct answer and understand why it's the best choice. Learning from mistakes is key to mastery."
+        
+        return {
+            "SESSION LOG": session_log,
+            "THE PLAYER'S MOVE": players_move,
+            "AI NARRATOR": narrator,
+            "OUTCOME": outcome,
+            "SCORE": score,
+            "MISSION DEBRIEFING": {
+                "Overall Analysis": f"This was a multiple choice question testing conceptual understanding. The correct answer was '{correct_answer}'. {'The player demonstrated solid knowledge by selecting the correct option.' if is_correct else 'The player needs to review this concept for better understanding.'}",
+                "Rubric Breakdown": [
+                    f"Correct Answer Selection ({score}/100 pts): {'Full points awarded for selecting the correct answer.' if is_correct else 'No points awarded as the selected answer was incorrect.'}"
+                ]
+            },
+            "SURVIVAL TIP": survival_tip
+        }
+    
 
     async def _send_to_ai(self, player: Player, response: str):
         """
@@ -390,6 +533,59 @@ class AsyncRound:
         print(f"[AsyncRound] Sent {player.display_name}'s response to AI for grading")
     
 
+    async def _process_available_ai_responses(self):
+        """
+        Process any AI responses that are currently available without waiting.
+        Used during the waiting phase to handle late submissions.
+        """
+        if not self.ai_instance:
+            return
+            
+        while self.ai_instance.has_response():
+            try:
+                player_obj, response_json = await self.ai_instance.get_response()
+                player = player_obj
+                
+                if player:
+                    # Parse to AIResponse
+                    try:
+                        print(response_json)
+                        parsed = json.loads(response_json)
+                        ai_response_obj = AIResponse.from_dict(parsed)
+                        self.ai_responses[player] = ai_response_obj
+                        print(f"[AsyncRound] Received AI grading for {player.display_name}")
+
+                        if ai_response_obj.score > 0:
+                            player.add_score(ai_response_obj.score)
+                            print(f"[AsyncRound] Added {ai_response_obj.score} to {player.display_name}'s total. New score: {player.score}")
+                    except Exception as e:
+                        print(f"[AsyncRound] Failed to parse AI response for {player.display_name}: {e}")
+                        fallback_response = {
+                            "SESSION LOG": "AI Processing Error",
+                            "THE PLAYER'S MOVE": f"Player submitted an answer but AI processing failed: {str(e)}",
+                            "AI NARRATOR": "The AI grading system encountered an error while processing this response. This may be due to content filters or technical issues.",
+                            "OUTCOME": "PROCESSING ERROR",
+                            "SCORE": 0,
+                            "MISSION DEBRIEFING": {
+                                "Overall Analysis": "AI grading failed due to technical issues. Manual review may be required.",
+                                "Rubric Breakdown": ["AI processing error - unable to evaluate response"]
+                            },
+                            "SURVIVAL TIP": "Technical difficulties can happen. The important thing is to keep learning!",
+                            "error": "Failed to parse AI response",
+                            "raw_response": response_json,
+                            "error_details": str(e)
+                        }
+                        # Store raw response as fallback
+                        self.ai_responses[player] = json.dumps(fallback_response)
+                    
+                    # Mark as done
+                    if player in self.pending_ai_responses:
+                        self.pending_ai_responses.remove(player)
+                        
+            except Exception as e:
+                print(f"[AsyncRound] AI response processing error: {e}")
+                break
+
     async def _wait_for_ai_responses(self, timeout: float = 60.0):
         """
         Wait for all pending AI responses to complete.
@@ -404,36 +600,8 @@ class AsyncRound:
         start_time = time.time()
         
         while self.pending_ai_responses and (time.time() - start_time < timeout):
-            # Check if AI has responses available
-            if self.ai_instance.has_response():
-                try:
-                    # Use async get_response
-                    player_obj, response_json = await self.ai_instance.get_response()
-                    player = player_obj
-                    
-                    if player:
-                        # Parse to AIResponse
-                        try:
-                            print(response_json)
-                            parsed = json.loads(response_json)
-                            ai_response_obj = AIResponse.from_dict(parsed)
-                            self.ai_responses[player] = ai_response_obj
-                            print(f"[AsyncRound] Received AI grading for {player.display_name}")
-
-                            if ai_response_obj.score > 0:
-                                player.add_score(ai_response_obj.score)
-                                print(f"[AsyncRound] Added {ai_response_obj.score} to {player.display_name}'s total. New score: {player.score}")
-                        except Exception as e:
-                            print(f"[AsyncRound] Failed to parse AI response for {player.display_name}: {e}")
-                            # Store raw response as fallback
-                            self.ai_responses[player] = response_json
-                        
-                        # Mark as done
-                        if player in self.pending_ai_responses:
-                            self.pending_ai_responses.remove(player)
-                            
-                except Exception as e:
-                    print(f"[AsyncRound] AI response processing error: {e}")
+            # Process any available responses
+            await self._process_available_ai_responses()
             
             # Small sleep to prevent busy loop
             await asyncio.sleep(0.1)

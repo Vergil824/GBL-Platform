@@ -21,6 +21,7 @@ def ensure_dependencies(installed_root: Path, env: dict[str, str]) -> None:
         check=True,
         cwd=installed_root,
         env=env,
+        shell=True,
     )
 
 
@@ -44,6 +45,7 @@ def main(argv: list[str] | None = None) -> None:
         check=True,
         cwd=frontend_tests_root,
         env=env,
+        shell=True,
     )
 
     print(reports_dir / "index.html")

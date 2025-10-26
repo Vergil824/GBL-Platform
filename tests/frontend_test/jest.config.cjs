@@ -5,6 +5,7 @@ const istanbulPlugin = require.resolve('babel-plugin-istanbul');
 const presetEnv = require.resolve('@babel/preset-env');
 const presetReact = require.resolve('@babel/preset-react');
 const presetTypescript = require.resolve('@babel/preset-typescript');
+const transformViteMetaEnv = require.resolve('babel-plugin-transform-vite-meta-env');
 
 /** @type {import('jest').Config} */
 module.exports = {
@@ -23,7 +24,7 @@ module.exports = {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },
   transform: {
-    '^.+\\.(ts|tsx)$': [
+    '^.+\\.[tj]sx?$': [
       'babel-jest',
       {
         cwd: projectRoot,
@@ -43,11 +44,16 @@ module.exports = {
           presetTypescript,
         ],
         plugins: [
+          // Replace Vite import.meta.env.* usages during tests
+          [transformViteMetaEnv, { env: { BASE_URL: '/' } }, 'vite-meta-env'],
           [istanbulPlugin, { cwd: projectRoot, exclude: ['**/tests/frontend_test/**'] }, 'istanbul'],
         ],
       },
     ],
   },
+  transformIgnorePatterns: [
+    '/node_modules/(?!(marked)/)'
+  ],
   collectCoverage: true,
   collectCoverageFrom: [
     '<rootDir>/../../frontend/src/**/*.{ts,tsx}',
@@ -59,6 +65,7 @@ module.exports = {
   coveragePathIgnorePatterns: [
     '<rootDir>/jest.setup.ts',
     '<rootDir>/unit_test/',
+    '<rootDir>/../../frontend/src/components/ui/',
   ],
   coverageDirectory: '<rootDir>/../reports/frontend_unit',
   coverageProvider: 'babel',

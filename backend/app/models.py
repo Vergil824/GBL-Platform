@@ -2,7 +2,7 @@
     Pydantic models for AI responses and game data structures.
     Migrated from dataclass to pydantic for FastAPI compatibility.
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Dict, Any
 
 
@@ -11,8 +11,7 @@ class MissionDebriefing(BaseModel):
     overall_analysis: str = Field(default="", alias="Overall Analysis")
     rubric_breakdown: List[str] = Field(default_factory=list, alias="Rubric Breakdown")
 
-    class Config:
-        populate_by_name = True
+    model_config = ConfigDict(populate_by_name=True)
         # Allow both field name and alias for input
         
     def to_dict(self) -> Dict[str, Any]:
@@ -56,8 +55,7 @@ class AIResponse(BaseModel):
     mission_debriefing: MissionDebriefing = Field(default_factory=MissionDebriefing, alias="MISSION DEBRIEFING")
     survival_tip: str = Field(default="", alias="SURVIVAL TIP")
 
-    class Config:
-        populate_by_name = True
+    model_config = ConfigDict(populate_by_name=True)
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dict with exact JSON keys and casing."""

@@ -8,6 +8,7 @@ All testing utilities, configuration, and documentation now live under this `tes
 tests/
 |- backend_test/          # FastAPI backend suites
 |  |- integration_test/   # Integration tests + README
+|  |- fuzz_test/          # Hypothesis fuzz/property suites
 |  \- unit_test/          # Unit tests + README
 |- frontend_test/         # Frontend Jest/Playwright suites and config
 |- reports/               # Coverage reports (generated)
@@ -21,12 +22,15 @@ From the project root:
 ```bash
 python tests/scripts/run_backend_coverage.py -u  # Backend unit tests
 python tests/scripts/run_backend_coverage.py -i  # Backend integration tests
+python tests/scripts/run_backend_coverage.py -f  # Backend fuzz/property tests
+python tests/scripts/run_backend_coverage.py -s  # Backend stress/soak tests
 ```
 
 These commands clear the pytest cache automatically, measure coverage for `backend/`, and write a single HTML report to:
 
 - `tests/reports/unit/index.html`
 - `tests/reports/integration/index.html`
+- stress suite does not generate coverage HTML (execution-only summary)
 
 The script streams the coverage table (including missing line numbers) to the terminal so you can review gaps immediately. Bytecode generation is disabled during the run, so `.pyc` files and `__pycache__` folders are not created.
 
@@ -37,9 +41,27 @@ When calling `pytest` directly, target whichever test module you need:
 ```bash
 pytest tests/backend_test/unit_test/WebsocketPayload_unit_test.py
 pytest tests/backend_test/integration_test/WebsocketPayload_integration_test.py
+pytest tests/backend_test/fuzz_test/test_websocketpayload_fuzz.py
 ```
 
 If you would like to replicate the script’s behaviour (coverage + clean-up), invoke `coverage run -m pytest ...` and delete any temporary `.coverage*` files afterwards.
+
+## Backend Fuzz Tests
+
+Lightweight property-based fuzz suites now live under `tests/backend_test/fuzz_test/`. They rely on
+[`hypothesis`](https://hypothesis.readthedocs.io/en/latest/) (already added to `backend/requirements.txt`), so no extra setup is required beyond your usual backend virtualenv.
+
+Run them just like the rest of the backend suites:
+
+```bash
+python tests/scripts/run_backend_coverage.py -f          # recommended helper (prints summary only)
+python -m pytest tests/backend_test/fuzz_test          # system Python
+.\.venv\Scripts\python -m pytest tests/backend_test/fuzz_test  # repo virtualenv on Windows
+```
+
+You can control the search space by exporting Hypothesis settings before running the suite, e.g.
+`set HYPOTHESIS_MAX_EXAMPLES=200` (Windows) or `export HYPOTHESIS_MAX_EXAMPLES=200` (Unix) for
+larger fuzz sweeps.
 
 ## Running Front-end Unit Tests
 

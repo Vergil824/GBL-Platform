@@ -191,12 +191,26 @@ class VertexAI(AIContract):
             
         except Exception as e:
             # If parsing fails, put raw response with error info
-            error_response = {
+            print(f"[VertexAI] AI response error for {player.display_name}: {e}")
+            print(f"[VertexAI] Raw response: '{complete_response}'")
+            
+            # Create a fallback response with minimal score
+            fallback_response = {
+                "SESSION LOG": "AI Processing Error",
+                "THE PLAYER'S MOVE": f"Player submitted an answer but AI processing failed: {str(e)}",
+                "AI NARRATOR": "The AI grading system encountered an error while processing this response. This may be due to content filters or technical issues.",
+                "OUTCOME": "PROCESSING ERROR",
+                "SCORE": 0,
+                "MISSION DEBRIEFING": {
+                    "Overall Analysis": "AI grading failed due to technical issues. Manual review may be required.",
+                    "Rubric Breakdown": ["AI processing error - unable to evaluate response"]
+                },
+                "SURVIVAL TIP": "Technical difficulties can happen. The important thing is to keep learning!",
                 "error": "Failed to parse AI response",
                 "raw_response": complete_response,
                 "error_details": str(e)
             }
-            await self.responses.put((player, json.dumps(error_response)))
+            await self.responses.put((player, json.dumps(fallback_response)))
 
     def has_response(self) -> bool:
         """Check if responses are available (synchronous for quick polling)."""

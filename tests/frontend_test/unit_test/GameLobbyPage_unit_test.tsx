@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import GameLobbyPage from '@/components/GameLobbyPage';
 
@@ -145,5 +145,109 @@ describe('GameLobbyPage', () => {
       typeof url === 'string' && url.endsWith('/api/tutor/game/start'),
     );
     expect(startCalls).toHaveLength(0);
+  });
+
+  it('when LOBBY_UPDATE socket message appears, the lobby is updated', async () => {
+    mockUseLocation.mockReturnValue({ state: {} });
+
+    fetchMock.mockImplementation((url: string) => {
+      if (url === '/api/session') {
+        return jsonResponse({ pin: 'ABCDEF' });
+      }
+      if (url === '/api/lobby') {
+        return jsonResponse({ players: ['P1'] });
+      }
+      return Promise.reject(new Error(`Unhandled fetch: ${url}`));
+    });
+
+    render(<GameLobbyPage />);
+
+    await screen.findByText('P1');
+    expect(screen.getByText('Players (1/8)')).toBeInTheDocument();
+
+    expect(mockSocket.on).toHaveBeenCalledWith('message', expect.any(Function));
+    const handleLobbyUpdate = mockSocket.on.mock.calls[0][1];
+
+    const mockMessage = {
+      type: 'LOBBY_UPDATE',
+      body: { 
+        players: ['P1', 'P2'],
+      },
+    };
+
+    await act(async () => {
+      handleLobbyUpdate(mockMessage);
+    });
+
+    await screen.findByText('P2');
+    expect(screen.getByText('Players (2/8)')).toBeInTheDocument();
+  });
+
+  it('testing logout', async () => {
+    const mockOnLogout = jest.fn();
+    mockUseLocation.mockReturnValue({ state: {} });
+
+    fetchMock.mockImplementation((url: string) => {
+      if (url === '/api/session') {
+        return jsonResponse({ pin: '123456' });
+      }
+      if (url === '/api/lobby') {
+        return jsonResponse({ players: [] });
+      }
+      if (url === '/api/tutor/logout') {
+        return jsonResponse({}); 
+      }
+      return Promise.reject(new Error(`Unhandled fetch: ${url}`));
+    });
+
+    render(<GameLobbyPage onLogout={mockOnLogout} />);
+
+    const logoutButton = screen.getByRole('button', { name: /logout/i });
+    await userEvent.click(logoutButton);
+
+    await waitFor(() => {
+      expect(mockOnLogout).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('if /api/lobby is invalid, return an empty player list', async () => {
+    mockUseLocation.mockReturnValue({ state: {} });
+
+    fetchMock.mockImplementation((url: string) => {
+      if (url === '/api/session') {
+        return jsonResponse({ pin: '123456' });
+      }
+      if (url === '/api/lobby') {
+        return jsonResponse({ players: null }); 
+      }
+      return Promise.reject(new Error(`Unhandled fetch: ${url}`));
+    });
+
+    render(<GameLobbyPage />);
+
+    await screen.findByText('123456');
+
+    expect(screen.getByText('No students connected yet')).toBeInTheDocument();
+  });
+
+  it('sets players to an empty array if /api/lobby fetch fails', async () => {
+    mockUseLocation.mockReturnValue({ state: {} });
+
+    fetchMock.mockImplementation((url: string) => {
+      if (url === '/api/session') {
+        return jsonResponse({ pin: '123456' });
+      }
+      if (url === '/api/lobby') {
+        return Promise.reject(new Error('API failure'));
+      }
+      return Promise.reject(new Error(`Unhandled fetch: ${url}`));
+    });
+
+    render(<GameLobbyPage />);
+
+    await screen.findByText('No students connected yet');
+
+    expect(screen.getByText('No students connected yet')).toBeInTheDocument();
+    expect(screen.getByText('Players (0/8)')).toBeInTheDocument();
   });
 });
