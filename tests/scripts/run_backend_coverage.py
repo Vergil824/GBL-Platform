@@ -38,6 +38,11 @@ SUITES = {
         "pattern": "test_*.py",
         "with_coverage": False,
     },
+    "stress": {
+        "tests_path": Path("tests/backend_test/stress_test"),
+        "pattern": "test_*.py",
+        "with_coverage": False,
+    },
 }
 
 
@@ -69,6 +74,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_const",
         const="fuzz",
         help="Run backend fuzz/property tests.",
+    )
+    group.add_argument(
+        "-s",
+        "--stress",
+        dest="suite",
+        action="store_const",
+        const="stress",
+        help="Run backend stress/soak tests.",
     )
     return parser.parse_args(argv)
 
@@ -112,12 +125,13 @@ def build_pytest_args(test_files: Iterable[Path]) -> list[str]:
 
 
 class PytestSummaryPlugin:
-    def __init__(self) -> None:
+    def __init__(self, label: str = "Backend Test Summary") -> None:
         self.start = time.perf_counter()
         self.duration = 0.0
         self.tests_collected = 0
         self.exitstatus: int | None = None
         self.counts: Counter[str] = Counter()
+        self.label = label
 
     def pytest_runtest_logreport(self, report) -> None:  # pragma: no cover - pytest hook
         if report.when != "call":
@@ -135,7 +149,7 @@ class PytestSummaryPlugin:
         self.exitstatus = exitstatus
 
     def emit(self, files_ran: list[Path], project_root: Path) -> None:
-        print("\n=== Backend Fuzz Summary ===")
+        print(f"\n=== {self.label} ===")
         print(f"Files exercised: {len(files_ran)}")
         for path in files_ran:
             print(f" - {path.relative_to(project_root)}")
@@ -171,7 +185,12 @@ def main(argv: list[str] | None = None) -> None:
     args = build_pytest_args(test_files)
 
     if not with_coverage:
-        plugin = PytestSummaryPlugin()
+        summary_label = (
+            "Backend Stress Test Summary"
+            if suite_key == "stress"
+            else "Backend Fuzz Summary"
+        )
+        plugin = PytestSummaryPlugin(label=summary_label)
         exit_code = pytest.main(args, plugins=[plugin])
         if exit_code == 0:
             plugin.emit(test_files, project_root)

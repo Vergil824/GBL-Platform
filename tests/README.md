@@ -22,13 +22,15 @@ From the project root:
 ```bash
 python tests/scripts/run_backend_coverage.py -u  # Backend unit tests
 python tests/scripts/run_backend_coverage.py -i  # Backend integration tests
-python tests/scripts/run_backend_coverage.py -f  # Backend fuzz/property tests 
+python tests/scripts/run_backend_coverage.py -f  # Backend fuzz/property tests
+python tests/scripts/run_backend_coverage.py -s  # Backend stress/soak tests
 ```
 
 These commands clear the pytest cache automatically, measure coverage for `backend/`, and write a single HTML report to:
 
 - `tests/reports/unit/index.html`
 - `tests/reports/integration/index.html`
+- stress suite does not generate coverage HTML (execution-only summary)
 
 The script streams the coverage table (including missing line numbers) to the terminal so you can review gaps immediately. Bytecode generation is disabled during the run, so `.pyc` files and `__pycache__` folders are not created.
 
