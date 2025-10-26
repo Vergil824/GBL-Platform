@@ -1,177 +1,216 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import TutorDashboardPage from '@/components/TutorDashboardPage';
+import { render, screen, waitFor, act } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import TutorDashboardPage from '@/components/TutorDashboardPage' 
 
-const mockNavigate = jest.fn();
-
+const mockNavigate = jest.fn()
 jest.mock('react-router-dom', () => ({
-  ...(jest.requireActual('react-router-dom') as object),
+  ...jest.requireActual('react-router-dom'),
   useNavigate: () => mockNavigate,
-}));
+}))
 
-const mockFetch = jest.fn() as jest.Mock<Promise<Response>, [RequestInfo | URL, RequestInit?]>;
-global.fetch = mockFetch as unknown as typeof fetch;
-
-const originalAlert = global.alert;
-global.alert = jest.fn();
-
-const getUrlString = (input: RequestInfo | URL) => {
-  if (typeof input === 'string') return input;
-  if (input instanceof URL) return input.toString();
-  return (input as Request).url;
-};
-
-const renderPage = () =>
-  render(
-    <MemoryRouter>
-      <TutorDashboardPage />
-    </MemoryRouter>
-  );
-
-beforeEach(() => {
-  jest.useFakeTimers();
-  mockFetch.mockReset();
-  mockNavigate.mockReset();
-  (global.alert as jest.Mock).mockReset();
-});
-
-afterEach(() => {
-  jest.runOnlyPendingTimers();
-  jest.clearAllTimers();
-  jest.useRealTimers();
-});
-
-afterAll(() => {
-  global.alert = originalAlert;
-});
+const mockFetch = jest.fn()
+global.fetch = mockFetch
 
 describe('TutorDashboardPage', () => {
-  it('navigates to tutor/question when phase is READING', async () => {
-    mockFetch.mockImplementation((input) => {
-      const url = getUrlString(input);
-      if (url.includes('/api/tutor/game/state')) {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({
-            active: true,
-            phase: 'READING',
-            question: { type: 'plain', data: { questionText: 'Explain the plan.' } },
-            questionMeta: { index: 2, total: 5 },
-            answeredNames: [],
-          }),
-        }) as Response;
-      }
-      return Promise.reject(new Error(`Unexpected fetch ${url}`));
-    });
+  beforeEach(() => {
+    mockNavigate.mockReset()
+    mockFetch.mockReset()
+    jest.useFakeTimers()
+  })
 
-    renderPage();
+  afterEach(() => {
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+  })
 
-    await waitFor(() =>
-      expect(mockNavigate).toHaveBeenCalledWith('/tutor/question', { replace: true })
-    );
-    await waitFor(() => expect(screen.getByText('Explain the plan.')).toBeInTheDocument());
-  });
+  it('Returns to tutor page when there is no game', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ active: false }),
+    })
+    render(<TutorDashboardPage />)
 
-  it('renders error card when state fetch fails', async () => {
-    mockFetch.mockImplementation((input) => {
-      const url = getUrlString(input);
-      if (url.includes('/api/tutor/game/state')) {
-        return Promise.resolve({
-          ok: false,
-          json: async () => ({ detail: 'backend down' }),
-        }) as Response;
-      }
-      return Promise.reject(new Error(`Unexpected fetch ${url}`));
-    });
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/tutor', { replace: true })
+    })
+  })
 
-    renderPage();
+  it('Reading pahse moves to question phase', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ active: true, phase:'READING' }),
+    })
+    render(<TutorDashboardPage />)
 
-    await waitFor(() => expect(screen.getByText('Error')).toBeInTheDocument());
-    expect(screen.getByText('Failed to fetch game state')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /back to dashboard/i })).toBeInTheDocument();
-  });
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/tutor/question', {
+        replace: true,
+      })
+    })
+  })
 
-  it('posts show-results and navigates to review', async () => {
-    const statePayload = {
-      active: true,
-      phase: 'WAITING_FOR_TUTOR',
-      question: { type: 'plain', data: { questionText: 'Describe risk handling.' } },
-      questionMeta: { index: 1, total: 3 },
-      answeredNames: ['Ava', 'Ben'],
-      answeredIds: ['1', '2'],
-    };
+  it('Answering phse navigates to question phase', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ active: true, phase: 'ANSWERING' }),
+    })
+    render(<TutorDashboardPage />)
 
-    mockFetch.mockImplementation((input, init) => {
-      const url = getUrlString(input);
-      if (url.includes('/api/tutor/game/state')) {
-        return Promise.resolve({
-          ok: true,
-          json: async () => statePayload,
-        }) as Response;
-      }
-      if (url.includes('/api/tutor/round/show-results')) {
-        expect(init?.method).toBe('POST');
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({}),
-        }) as Response;
-      }
-      return Promise.reject(new Error(`Unexpected fetch ${url}`));
-    });
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/tutor/question', {
+        replace: true,
+      })
+    })
+  })
 
-    renderPage();
+  it('results phase navigates to the review', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ active: true, phase: 'RESULTS' }),
+    })
+    render(<TutorDashboardPage />)
 
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/tutor/review', {
+        replace: true,
+      })
+    })
+  })
 
-    const button = await screen.findByRole('button', { name: /show results/i });
-    expect(button).toBeEnabled();
+  it('polls API every second', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ active: true, phase: 'LOBBY' }), 
+    })
+    render(<TutorDashboardPage />)
 
-    await user.click(button);
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledTimes(1)
+    })
 
-    await waitFor(() =>
-      expect(mockNavigate).toHaveBeenCalledWith('/tutor/review', { replace: true })
-    );
-  });
+    act(() => {
+      jest.advanceTimersByTime(1000)
+    })
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledTimes(2)
+    })
+  })
 
-  it('alerts when show results call fails and re-enables the button', async () => {
-    const error = new Error('Failed to show results');
+  describe('handleShowResults', () => {
+    let alertSpy: jest.SpyInstance
 
-    mockFetch.mockImplementation((input, init) => {
-      const url = getUrlString(input);
-      if (url.includes('/api/tutor/game/state')) {
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({
-            active: true,
-            phase: 'WAITING_FOR_TUTOR',
-            question: { type: 'plain', data: {} },
-            questionMeta: { index: 1, total: 1 },
-            answeredNames: [],
-            answeredIds: [],
-          }),
-        }) as Response;
-      }
-      if (url.includes('/api/tutor/round/show-results')) {
-        expect(init?.method).toBe('POST');
-        return Promise.resolve({
-          ok: false,
-          json: async () => ({ detail: error.message }),
-        }) as Response;
-      }
-      return Promise.reject(new Error(`Unexpected fetch ${url}`));
-    });
+    beforeEach(() => {
+      alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {})
 
-    renderPage();
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          active: true,
+          phase: 'LOBBY', 
+          question: { type: 'plain', data: { title: 'Test Question' } },
+          questionMeta: { index: 1, total: 3 },
+          answeredNames: ['A', 'B'],
+          answeredIds: ['1', '2'],
+        }),
+      })
+    })
 
-    const button = await screen.findByRole('button', { name: /show results/i });
-    await user.click(button);
+    afterEach(() => {
+      alertSpy.mockRestore()
+    })
 
-    await waitFor(() => expect(global.alert).toHaveBeenCalledWith(error.message));
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /show results/i })).toBeEnabled()
-    );
-    expect(mockNavigate).not.toHaveBeenCalledWith('/tutor/review', expect.anything());
-  });
-});
+    it('calls show-results API and navigates to /tutor/review on success', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      })
+
+      const user = userEvent.setup({
+        advanceTimers: jest.advanceTimersByTime,
+      })
+      render(<TutorDashboardPage />)
+
+      const showResultsButton = await screen.findByRole('button', {
+        name: /show results/i,
+      })
+
+      await user.click(showResultsButton)
+
+      expect(mockFetch).toHaveBeenCalledWith('/api/tutor/round/show-results', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+      })
+
+      await waitFor(() => {
+        expect(mockNavigate).toHaveBeenCalledWith('/tutor/review', {
+          replace: true,
+        })
+      })
+    })
+
+    it('shows a alert when network failure', async () => {
+      const networkError = new Error('Network request failed')
+      mockFetch.mockRejectedValueOnce(networkError)
+
+      const user = userEvent.setup({
+        advanceTimers: jest.advanceTimersByTime,
+      })
+      render(<TutorDashboardPage />)
+
+      const showResultsButton = await screen.findByRole('button', {
+        name: /show results/i,
+      })
+
+      await user.click(showResultsButton)
+
+      await waitFor(() => {
+        expect(alertSpy).toHaveBeenCalledWith('Network request failed')
+      })
+
+      expect(mockNavigate).not.toHaveBeenCalled()
+    })
+    
+  })
+    it('navigates back to /tutor when error button is clicked', async () => {
+      mockFetch.mockRejectedValue(new Error('Network error'))
+      const user = userEvent.setup({
+        advanceTimers: jest.advanceTimersByTime,
+      })
+      render(<TutorDashboardPage />)
+
+      const backButton = await screen.findByRole('button', {
+        name: /back to dashboard/i,
+      })
+
+      await user.click(backButton)
+
+      expect(mockNavigate).toHaveBeenCalledWith('/tutor')
+    })
+
+    it('renders MCQ question', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          active: true,
+          phase: 'LOBBY',
+          question: {
+            type: 'mcq',
+            data: {
+              question: 'What is 2 + 2?',
+              options: ['3', '4', '5'],
+            },
+          },
+          questionMeta: { index: 1, total: 1 },
+          answeredNames: [],
+        }),
+      })
+      render(<TutorDashboardPage />)
+
+      expect(
+        await screen.findByText('What is 2 + 2?')
+      ).toBeInTheDocument()
+      expect(screen.getByText('A.')).toBeInTheDocument()
+      expect(screen.getByText('4')).toBeInTheDocument()
+    })
+})
