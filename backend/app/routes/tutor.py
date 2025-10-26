@@ -885,7 +885,7 @@ async def ai_generate(
             normalized = _normalize_mcq(payload, options_count)
 
         latency_ms = int((time.time() - t0) * 1000)
-        print(f"[ai.generate] ok request_id={req_id} type={qtype} latency_ms={latency_ms} prompt_ms={prompt_ms} model_ms={model_ms} parse_ms={parse_ms} raw_len={len(raw or "")}")
+        print(f"[ai.generate] ok request_id={req_id} type={qtype} latency_ms={latency_ms} prompt_ms={prompt_ms} model_ms={model_ms} parse_ms={parse_ms} raw_len={len(raw or '')}")
 
         return normalized
 

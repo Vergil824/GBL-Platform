@@ -81,6 +81,7 @@ public
 # Temporary folders
 tmp/
 temp/
+.hypothesis/
 
 # Editor directories and files
 .vscode/*

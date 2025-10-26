@@ -34,6 +34,8 @@ global.alert = jest.fn();
 
 jest.useFakeTimers();
 
+const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
 
 const setupSuccessfulLoad = (responses = mockResponses) => {
     mockFetch.mockImplementation((urlInput) => {
@@ -88,13 +90,15 @@ const getUrlString = (urlInput: string | URL | Request) => {
 };
 
 beforeEach(() => {
-    mockFetch.mockReset(); 
-    mockNavigate.mockClear();
+    mockFetch.mockReset(); 
+    mockNavigate.mockClear();
     (global.alert as jest.Mock).mockClear();
+    consoleErrorSpy.mockClear();
 })
 afterAll(() => {
-    jest.useRealTimers()
-    mockFetch.mockRestore()
+    jest.useRealTimers()
+    mockFetch.mockRestore()
+    consoleErrorSpy.mockRestore();
 })
 
 
