@@ -198,7 +198,8 @@ export default function TutorLeaderboardPage({ onLogout }: { onLogout?: () => vo
     <div className="min-h-screen bg-[#38E87A] flex flex-col">
       <header className="px-6 py-4 flex items-center justify-between">
         <div className="text-2xl font-black uppercase tracking-[0.4em] text-black drop-shadow-lg">
-          {title}
+          {/* {title} */}
+          Leaderboard
         </div>
         <button
           onClick={handleLogout}
